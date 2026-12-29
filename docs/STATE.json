@@ -1,0 +1,194 @@
+{
+  "product": "Mirex",
+  "domain": "mirex.vfinite.com",
+  "parent_organization": "VFinite",
+  "phase": "Gate 5 — Red-Team & Final Audit (complete) + ₹0 Launch Auth verified (Google OAuth primary + Email OTP; SMS dormant)",
+  "current_gate": "Gate 5",
+  "gates": {
+    "gate_0_contracts_continuity": {
+      "status": "passed",
+      "evidence": [
+        "AGENTS.md",
+        "DESIGN.md",
+        "infra/migrations/001_init_mirex.sql",
+        "infra/schema.sql",
+        "docs/STATE_MACHINE.md",
+        "docs/API_CONTRACT.md",
+        "packages/contracts/openapi.json",
+        "packages/contracts/src/types.ts",
+        "docs/HANDOFF.md",
+        "docs/STATE.json",
+        "docs/FILE_MAP.md",
+        "docs/CHANGELOG_AGENTS.md"
+      ]
+    },
+    "gate_1_data_auth_spine": {
+      "status": "passed",
+      "evidence": [
+        "001_init_mirex.sql up -> 18 tables",
+        "001_init_mirex.down.sql -> 0 tables; re-apply + seed OK",
+        "seed: 2 mediators / 3 sellers / 6 campaigns / 3 buyers / 8 orders / 1 pending import",
+        "pytest OTP + Argon2id + JWT + RBAC + IDOR tests green"
+      ]
+    },
+    "gate_2_core_workflows": {
+      "status": "passed",
+      "evidence": [
+        "atomic slot decrement test",
+        "presigned proof upload + commit size/magic/SHA-256 checks",
+        "anonymized dedup flags",
+        "Due-Today wa.me follow-up queue",
+        "appeal create/resolve/restore",
+        "buyer + seller CSV exports with formula neutralization"
+      ]
+    },
+    "gate_3_sheet_sync_billing": {
+      "status": "passed",
+      "evidence": [
+        "dry-run flags all 7 statuses including formula injection",
+        "apply updates paid_at/payout_ref + audit logs + ledger entries",
+        "live unbilled completed deals counter",
+        "invoice snapshot + immutable ledger trigger",
+        "grace -> soft lock -> hard lock -> unlock verified"
+      ]
+    },
+    "gate_4_ui_ux_antislop": {
+      "status": "passed",
+      "evidence": [
+        "npx tsc --noEmit exit 0",
+        "next build success (18 routes)",
+        "Playwright 8 passed across desktop-chrome 1440x900 and mobile-chrome 390x844",
+        "zero console/page errors; no horizontal overflow; computed-style anti-slop checks"
+      ]
+    },
+    "gate_5_redteam_final_audit": {
+      "status": "passed",
+      "evidence": [
+        "pytest tests/security -q -> 19 passed",
+        "pytest -q -> 68 passed (incl. 11 auth-mode tests)",
+        "pytest apps/api/tests/test_auth_modes.py -q -> 11 passed",
+        "docs/AUDIT_REPORT.md complete",
+        "openapi.json 58 paths / 62 operations"
+      ]
+    },
+    "auth_launch_zero_rupee": {
+      "status": "passed",
+      "evidence": [
+        "Google OAuth primary: server-side ID token/authorization-code verification; buyer matched/created by verified email; same session JWT/HttpOnly cookie and tenant isolation",
+        "Email OTP via Hostinger SMTP (AUTH_ENABLE_EMAIL_OTP=true): 6-digit OTP_PEPPER HMAC, 10-min expiry, max attempts, rate limits, HTML+plain email from hello@vfinite.com",
+        "SMS/WhatsApp OTP kept dormant behind AUTH_ENABLE_SMS_OTP=false; returns 503 SMS_OTP_DISABLED when disabled; hidden in UI",
+        "migration 002_auth_email_oauth.sql up -> down -> re-up verified on fresh embedded PG18; schema.sql mirrored; seed OK",
+        "login page: Continue with Google primary, Email OTP fallback, phone/SMS only when sms_otp_enabled=true",
+        "buyers.phone_e164/whatsapp_number optional; PATCH /api/auth/buyer/profile stores WhatsApp for wa.me follow-ups",
+        "npx tsc --noEmit exit 0; npm run build 19 routes; run_e2e.py 10 passed (5 x desktop+mobile) incl. auth-launch flow"
+      ]
+    }
+  },
+  "completed_tasks": [
+    "Scaffolded monorepo (apps/api, apps/web, packages/contracts, infra, tests, docs)",
+    "Created 18-table PostgreSQL schema with FKs, CHECKs, indexes, audit + billing immutability triggers, and down migration",
+    "Built deterministic demo seed with cross-mediator order-id and proof-hash collisions and a pending CSV import covering every conflict type",
+    "Implemented FastAPI auth: buyer OTP (hashed + expiry + attempts + rate limit), Argon2id staff passwords, JWT cookie + Bearer sessions",
+    "Implemented RBAC (owner/verifier/payout_ops), tenant guard, lock guard, and audit writer",
+    "Implemented atomic slot reservation, order state machine, optimistic locking and Idempotency-Key replay protection",
+    "Implemented proof presign/commit with R2 adapter + guarded local dev storage, client-side image compression, SHA-256/magic-byte/size verification, and anonymized dedup",
+    "Implemented Due-Today wa.me follow-up queue, appeals workflow, buyer/seller streaming CSV exports with formula-injection sanitizer",
+    "Implemented sheet-to-portal dry-run/apply importer with force override, audit logs, ledger entries, and replay protection",
+    "Implemented immutable unit billing ledger, unbilled counter, invoice generation, grace/soft/hard lock enforcement, auto-advance worker",
+    "Implemented admin console APIs (overview, mediators, rate/grace editor, invoice generator, mark paid, lock states, anonymized collision alerts, audit viewer)",
+    "Built anti-slop Next.js 15 Buyer Portal, Mediator Desk, and Admin Console with all required UI primitives and responsive layouts",
+    "Wrote 57 pytest tests (38 API unit/workflow + 19 security PoCs) and 8 Playwright E2E tests",
+    "Built project-local E2E harness (embedded Postgres + API + web + system Chrome) and OpenAPI export script",
+    "Exported packages/contracts/openapi.json and authored ARCHITECTURE.md, STATE_MACHINE.md, API_CONTRACT.md, AUDIT_REPORT.md",
+    "Authored continuity artifacts: HANDOFF.md, STATE.json, FILE_MAP.md, CHANGELOG_AGENTS.md",
+    "Implemented and verified ₹0 launch auth: Google OAuth primary, Email OTP via Hostinger SMTP, SMS OTP dormant behind flag, migration 002, login UI update, buyer WhatsApp profile, tests and E2E",
+    "Added S3-compatible storage override: optional S3_ENDPOINT_URL (defaults to Cloudflare R2 URL only when unset) plus S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY/S3_BUCKET/S3_REGION for Backblaze B2 without code changes"
+  ],
+  "pending_tasks": [
+    "Provision Neon PostgreSQL and apply infra/migrations/001_init_mirex.sql",
+    "Configure Cloudflare R2 bucket, CORS policy, and API token; set STORAGE_BACKEND=r2 and R2_* secrets",
+    "Create Google OAuth 2.0 Web Client and set production GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI (AUTH_ENABLE_GOOGLE_OAUTH=true, AUTH_GOOGLE_DEV_MODE=false)",
+    "Set production Hostinger SMTP secrets SMTP_HOST=smtp.hostinger.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER, SMTP_PASS, SMTP_FROM=hello@vfinite.com (AUTH_ENABLE_EMAIL_OTP=true)",
+    "Keep AUTH_ENABLE_SMS_OTP=false for launch; only configure SMS_WEBHOOK_URL / SMS_API_KEY / SMS_SENDER_ID if enabling phone OTP later",
+    "Generate production JWT_SECRET and OTP_PEPPER; set OTP_DEV_MODE=false, COOKIE_SECURE=true, APP_ENV=production",
+    "Point DNS/TLS for mirex.vfinite.com, deploy apps/api and apps/web, set WEB_ORIGIN / API_PUBLIC_URL / NEXT_PUBLIC_API_URL",
+    "Create the first production platform_admin (Argon2id hash) and a production mediator; do not run demo seed in production",
+    "Schedule daily due_queue_job --advance-locks worker and monthly invoice generation",
+    "Execute live R2, Google OAuth and SMTP Email OTP smoke tests once production credentials are provisioned",
+    "Run docker-compose stack in a Docker-enabled environment (not available on the build machine)"
+  ],
+  "known_bugs": [],
+  "deviations_and_notes": [
+    "Local verification used project-local embedded PostgreSQL 18.6 (no psql/Docker on build machine); DDL is Neon-compatible and requires no extensions.",
+    "Web app uses Next 15.5.31 + React 19.2.9 because next.config.ts requires Next 15+.",
+    "Playwright E2E harness defaults to web port 3100 (E2E_WEB_PORT) because port 3000 was occupied by an unrelated local project; dev/prod default remains 3000.",
+    "R2Storage and WebhookOtpSender are implemented but live external services were not exercised (credentials absent); guarded LocalDevStorage and DevOtpSender are used locally and blocked in production by config guards.",
+    "Sheet sync is treated as authoritative payout reconciliation and may mark any matched non-PAID order with a normalized order ID PAID; portal transition endpoint enforces the strict state machine.",
+    "audit_logs.source records 'SHEET_SYNC' (uppercase) for sheet actions; CHECK allows both cases.",
+    "Orders paid_at/ordered_at/delivered_at/return_due_at are SQL DATE values (IST business dates)."
+  ],
+  "env_requirements": {
+    "configured_locally": {
+      "APP_ENV": "development/test",
+      "DATABASE_URL": "embedded PostgreSQL DSN from infra/dev/db_server.py or run_e2e.py",
+      "STORAGE_BACKEND": "local (LocalDevStorage at .data/objects or .data/e2e-objects)",
+      "OTP_DEV_MODE": "true (dev_otp returned in OTP request response)"
+    },
+    "missing_external_secrets": [
+      "DATABASE_URL (Neon PostgreSQL production connection string with sslmode=require)",
+      "JWT_SECRET (production >= 32 random chars)",
+      "OTP_PEPPER (production >= 16 random chars)",
+      "R2_ACCOUNT_ID",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+      "R2_BUCKET",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "GOOGLE_REDIRECT_URI (production callback URL)",
+      "SMTP_HOST",
+      "SMTP_PORT",
+      "SMTP_SECURE",
+      "SMTP_USER",
+      "SMTP_PASS",
+      "SMTP_FROM",
+      "SMS_WEBHOOK_URL (only if AUTH_ENABLE_SMS_OTP=true)",
+      "SMS_API_KEY (only if AUTH_ENABLE_SMS_OTP=true)",
+      "SMS_SENDER_ID (optional, default MIREX)"
+    ],
+    "production_required_settings": {
+      "APP_ENV": "production",
+      "OTP_DEV_MODE": "false",
+      "COOKIE_SECURE": "true",
+      "STORAGE_BACKEND": "r2",
+      "WEB_ORIGIN": "https://mirex.vfinite.com",
+      "API_PUBLIC_URL": "https://<api-host-for-mirex.vfinite.com>",
+      "NEXT_PUBLIC_API_URL": "https://<api-host-for-mirex.vfinite.com>"
+    }
+  },
+  "test_results": {
+    "pytest_full": "68 passed, 1 warning in 49.64s (Starlette httpx deprecation warning only)",
+    "pytest_security": "19 passed, 1 warning in 57.72s",
+    "pytest_auth_modes": "11 passed, 1 warning in 10.06s",
+    "pytest_units_latest": "26 passed in 7.96s (incl. S3_ENDPOINT_URL / Backblaze B2 storage resolution test)",
+    "frontend_typecheck": "npx tsc --noEmit -> exit 0",
+    "frontend_build": "next build -> compiled successfully, 19 routes",
+    "playwright_e2e": "10 passed (4.6m): desktop-chrome 1440x900 (5) + mobile-chrome 390x844 (5)",
+    "migration_rollback_seed": "001 up 18 tables | 002 up/down/re-up OK | schema.sql fresh apply 18 tables | seed 3 buyers OK",
+    "openapi_export": "58 paths, 62 operations"
+  },
+  "demo_data": {
+    "mediators": {
+      "arclight": { "invite_code": "ARCLIGHT25", "owner": "owner@arclight.test", "rate_paise_per_deal": 400 },
+      "northstar": { "invite_code": "NORTHSTAR25", "owner": "owner@northstar.test", "rate_paise_per_deal": 500 }
+    },
+    "admin": "admin@mirex.test",
+    "demo_passwords": { "mediator": "Mediator#12345", "admin": "Admin#12345" },
+    "buyers": {
+      "cross_mediator": "+919800000001",
+      "arclight_only": "+919800000002",
+      "northstar_only": "+919800000003"
+    }
+  },
+  "last_updated_utc": "2026-12-29T10:00:00Z",
+  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (Lead Orchestrator executing SUBAGENT-ARCH, SUBAGENT-DATA, SUBAGENT-BE, SUBAGENT-FE, SUBAGENT-SEC, SUBAGENT-QA, SUBAGENT-OPS passes)"
+}

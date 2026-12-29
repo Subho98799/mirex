@@ -1,0 +1,56 @@
+# Dependencies & local toolchains
+.venv/
+node_modules/
+.cache/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Local data & runtime state
+.pgdata/
+.data/
+
+# Secrets: never commit env files (examples only)
+.env
+.env.*
+!.env.example
+apps/**/.env
+apps/**/.env.*
+!apps/**/.env.example
+*.pem
+*.key
+client_secret*.json
+
+# Local databases / uploads
+.data/
+.pgdata/
+*.db
+*.sqlite*
+
+# Build / virtualenv
+node_modules/
+.next/
+out/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

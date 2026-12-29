@@ -1,0 +1,56 @@
+# Local production-shaped stack for MIREX. For day-to-day dev on Windows you can
+# instead use the project-local embedded Postgres helper (infra/dev/db_server.py).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mirex
+    ports:
+      - "5432:5432"
+    volumes:
+      - mirex_pgdata:/var/lib/postgresql/data
+      - ./migrations/001_init_mirex.sql:/docker-entrypoint-initdb.d/001_init_mirex.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mirex"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ../apps/api
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/mirex
+      JWT_SECRET: change-me-dev-only-secret-change-me-dev-only-secret
+      OTP_PEPPER: change-me-dev-only-otp-pepper
+      OTP_DEV_MODE: "true"
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/objects
+      WEB_ORIGIN: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - mirex_objects:/data/objects
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  mirex_pgdata:
+  mirex_objects:

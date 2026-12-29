@@ -1,0 +1,153 @@
+# MIREX — Handoff & Resume Guide
+
+**Product:** Mirex (`mirex.vfinite.com`) · **Organization:** VFinite (`vfinite.com`)
+**Current phase:** Gate 5 COMPLETE — all gates 0–5 passed; ₹0 launch auth (Google OAuth primary + Email OTP fallback, SMS OTP dormant) verified.
+**Last updated (UTC):** 2026-12-29T10:00:00Z
+**Harness / model:** Freebuff · DeepSeek V4.1 Flash Efficient
+**Repository root:** `d:\mirex by vfinite\mirex` (all toolchains, caches, data and downloads are project-local; nothing installed to C: beyond pre-existing system Python/Node/Chrome)
+
+---
+
+## 1. Completed state
+
+| Gate | Status | One-line proof |
+| --- | --- | --- |
+| 0 Contracts & continuity | PASS | Schema/migration/down, OpenAPI (51 paths / 55 ops), TS types, ARCHITECTURE/STATE_MACHINE/API_CONTRACT/AUDIT_REPORT + 4 continuity files. |
+| 1 Data & auth spine | PASS | Clean embedded PG18 migration → rollback (0 tables) → re-apply → seed; OTP + Argon2id + JWT + RBAC + tenant guard; 19 security PoCs green. |
+| 2 Core workflows | PASS | Atomic slot approval, presigned proofs + SHA-256/magic/size verification, anonymized dedup, wa.me follow-ups, appeals, buyer/seller CSV exports. |
+| 3 Sheet sync & billing | PASS | Dry-run catches all 7 conflict statuses; apply writes paid_at + audit + immutable ledger; live unbilled counter; invoice snapshot; grace → soft → hard → unlock. |
+| 4 UI/UX & anti-slop | PASS | `tsc --noEmit` exit 0, `next build` success (18 routes), Playwright 8 passed at 1440×900 and 390×844 with zero console errors. |
+| 5 Red-team & audit | PASS | `pytest -q` → **68 passed**; `pytest tests/security -q` → **19 passed**; `docs/AUDIT_REPORT.md` maps every requirement to files and executed commands. |
+| ₹0 Auth launch | PASS | Google OAuth primary + Email OTP via Hostinger SMTP; SMS OTP dormant (`AUTH_ENABLE_SMS_OTP=false`, 503 `SMS_OTP_DISABLED`); migration 002 up/down/re-up verified; login UI updated; `pytest apps/api/tests/test_auth_modes.py` → **11 passed**. |
+
+Full file inventory: [FILE_MAP.md](FILE_MAP.md). Chronological log: [CHANGELOG_AGENTS.md](CHANGELOG_AGENTS.md). Architecture/decisions: [ARCHITECTURE.md](ARCHITECTURE.md). Requirement traceability: [AUDIT_REPORT.md](AUDIT_REPORT.md).
+
+### Verified commands (re-run any time)
+
+```powershell
+# Backend + security (57 tests)
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m pytest tests\security -q
+
+# Frontend typecheck + production build
+Push-Location apps\web; npx tsc --noEmit; npm run build; Pop-Location
+
+# Full Playwright E2E (embedded PG18 + API:8000 + web:3100 + system Chrome, both viewports)
+.venv\Scripts\python.exe infra\dev\run_e2e.py
+
+# Regenerate OpenAPI contract
+.venv\Scripts\python.exe apps\api\scripts\export_openapi.py
+```
+
+Latest real results:
+- `pytest -q`: `68 passed, 1 warning in 49.64s` (the warning is an upstream Starlette/httpx deprecation notice).
+- `pytest apps/api/tests/test_auth_modes.py -q`: `11 passed, 1 warning in 10.06s`.
+- `pytest tests/security -q`: `19 passed, 1 warning in 57.72s`.
+- `pytest apps/api/tests/test_units.py -q`: `26 passed in 7.96s` (includes S3_ENDPOINT_URL / Backblaze B2 storage resolution).
+- `npx tsc --noEmit`: exit 0, no output.
+- `npm run build` (Next.js 15.5.31): compiled successfully, 19 routes (adds `/auth/google/callback`).
+- `run_e2e.py --no-build`: `10 passed (4.6m)` — 5 tests × `desktop-chrome` (1440×900) + 5 tests × `mobile-chrome` (390×844), incl. the ₹0 auth launch flow.
+- Migrations on fresh embedded PG18: `001 up → 18 tables`, `002 up → OK`, `002 down → columns removed`, `002 re-up → OK`, seed 3 buyers OK, `infra/schema.sql` fresh apply → 18 tables.
+- OpenAPI export: `58 paths, 62 operations`.
+
+---
+
+## 2. Active blockers
+
+**None in code.** No failing tests, no TODO stubs, no known bugs (`docs/STATE.json → known_bugs: []`).
+
+The only remaining work is **external production provisioning** (secrets/services/domain) which cannot be done from this workspace.
+
+### Missing external secrets / configuration for `mirex.vfinite.com`
+
+| Secret / setting | Required for | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Neon PostgreSQL | Production connection string with `sslmode=require`; apply `infra/migrations/001_init_mirex.sql`. |
+| `JWT_SECRET` | Session signing | ≥ 32 random chars; production guard rejects the dev default. |
+| `OTP_PEPPER` | OTP HMAC hashing | ≥ 16 random chars. |
+| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` (or `R2_*`) | S3-compatible proof storage (Backblaze B2 for v1, Cloudflare R2 supported) | Set `STORAGE_BACKEND=r2`; configure bucket CORS for `PUT`/`GET` from `https://mirex.vfinite.com` with `Content-Type` header. For Backblaze B2: `S3_ENDPOINT_URL=https://s3.<region>.backblazeb2.com`, `S3_ACCESS_KEY_ID=<keyID>`, `S3_SECRET_ACCESS_KEY=<applicationKey>`, `S3_BUCKET=<bucket>`. `S3_REGION` is optional (derived from the B2 endpoint). `S3_ENDPOINT_URL` overrides `R2_ENDPOINT_URL`; if unset, falls back to `R2_ENDPOINT_URL` then the Cloudflare R2 URL from `R2_ACCOUNT_ID`. Optional `R2_PUBLIC_BASE_URL`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Production Google OAuth (primary buyer auth) | Authorized redirect URI must equal `GOOGLE_REDIRECT_URI`; set `AUTH_ENABLE_GOOGLE_OAUTH=true`, `AUTH_GOOGLE_DEV_MODE=false`. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Production Email OTP (Hostinger SMTP) | `smtp.hostinger.com:465` SSL/TLS, from `hello@vfinite.com`; set `AUTH_ENABLE_EMAIL_OTP=true`. |
+| `AUTH_ENABLE_SMS_OTP=false` | Dormant legacy SMS/WhatsApp OTP | Keep false at launch. Only set `SMS_WEBHOOK_URL` / `SMS_API_KEY` / `SMS_SENDER_ID` if phone OTP is enabled later. |
+| `APP_ENV=production`, `OTP_DEV_MODE=false`, `COOKIE_SECURE=true` | Production hardening | Enforced by `Settings._production_guards` (also requires Google OAuth config when enabled, SMTP config when Email OTP enabled, and rejects `AUTH_GOOGLE_DEV_MODE=true`). |
+| `WEB_ORIGIN=https://mirex.vfinite.com`, `API_PUBLIC_URL`, `NEXT_PUBLIC_API_URL` | CORS, signed URLs, web API base | `API_PUBLIC_URL` is used by `LocalDevStorage` only; R2 URLs come from R2. |
+| DNS/TLS + hosting | `mirex.vfinite.com` | Deploy API (`uvicorn app.main:app`) and web (`npm run build && npm run start`), or use `infra/docker-compose.yml` in a Docker host. |
+| First production admin | Access bootstrap | Generate Argon2id hash with `app.security.hash_password` and insert into `platform_admins`; do **not** run demo seed in production. |
+
+Local dev/test doubles in use (guarded, never selected in production):
+- **Storage:** `LocalDevStorage` (files under `.data/objects`, `.data/test-objects`, `.data/e2e-objects`; HMAC-signed presigned PUT/GET).
+- **OTP SMS:** `DevOtpSender` + `dev_otp` in response only when `OTP_DEV_MODE=true` and `APP_ENV != production`. Dormant by default (`AUTH_ENABLE_SMS_OTP=false`).
+- **Email OTP:** `DevEmailOtpSender` when `OTP_DEV_MODE=true` in non-production; `SmtpOtpSender` in production.
+- **Google OAuth:** guarded dev double (`AUTH_GOOGLE_DEV_MODE=true`) maps the literal credential `dev-mode-google` to a server-configured fixed identity; blocked in production by config guard.
+- **Database:** `embedded-postgres==18.6.3` binaries inside `.venv`, data dirs in `.pgdata/`.
+
+---
+
+## 3. Architectural decisions & why
+
+1. **`next.config.ts` ⇒ Next 15.5.31 + React 19.2.9.** The required config filename is TypeScript; Next 14 rejects it at build time. Next 15 supports it; typecheck/build/E2E are green.
+2. **Raw psycopg3 + SQL, not an ORM.** Keeps every query parameterized and auditable, supports `FOR UPDATE`, `ON CONFLICT`, `COUNT FILTER`, `BOOL_OR`, and DB triggers directly; easy Neon compatibility.
+3. **`gen_random_uuid()` without `pgcrypto`.** PostgreSQL 13+ includes it in core; embedded PG18 lacks the `pgcrypto` extension, and Neon supports core `gen_random_uuid()`. Migration is portable.
+4. **`idempotency_keys` table + per-endpoint `run_idempotent`.** Stores response JSON in the same DB transaction as the action, so replays and concurrent retries can never double-apply or double-bill. Header `Idempotent-Replayed: true` signals replays.
+5. **Extra `appeals.prior_order_status` column.** Needed to restore the exact pre-appeal state when a mediator rejects an appeal; the specified schema did not include a prior-state field.
+6. **Sheet sync as authoritative payout reconciliation.** The sheet is evidence money moved; apply may mark any matched non-PAID order with a normalized ID as `PAID`. The generic `/api/orders/{id}/transition` endpoint remains strictly linear (`SELLER_APPROVED`/`APPEAL_OPEN → PAID` only). Force override is limited to `amount_mismatch`; formula/invalid-date/unknown/already-paid/duplicate rows can never be forced.
+7. **Anonymized dedup only.** `dedup_service` returns exactly three keys; admin alerts show opaque refs and buckets. Tests assert competitor names/phones/order ids/hashes never appear in dedup or alert payloads.
+8. **DB-level immutability.** Triggers block `audit_logs` UPDATE/DELETE and `billing_ledger_entries` deletion / post-attachment mutation, so application bugs cannot rewrite history.
+9. **E2E web port 3100.** Port 3000 was occupied by an unrelated project on the build machine; `run_e2e.py`/`playwright.config.ts` default to 3100 (`E2E_WEB_PORT`) without touching other processes. Dev/prod default is still 3000.
+10. **Money in integer paise; dates in SQL `DATE`.** Avoids float rounding; `paid_at` is an IST business date (ISO `YYYY-MM-DD`). GST/rounding logic was not specified and is not invented.
+11. **No production secret fallbacks.** `Settings` fail-fast raises on insecure production config (dev secrets, OTP dev mode, insecure cookie, local storage, missing R2 or SMS config).
+
+---
+
+## 4. Exact next steps (deployment runbook)
+
+1. Provision Neon Postgres → run `infra/migrations/001_init_mirex.sql` (rollback file alongside). Verify 18 tables + 2 triggers.
+2. Create Cloudflare R2 bucket (private) + API token; configure CORS for the web origin.
+3. Set up SMS gateway webhook (or thin proxy) matching `{phone, message, sender_id}`.
+4. Populate production env from `.env.example` with the secrets above (Google OAuth client + Hostinger SMTP for Email OTP; keep `AUTH_ENABLE_SMS_OTP=false`); confirm `APP_ENV=production` validator passes (`python -c "from app.config import get_settings; get_settings()"`).
+5. Build web with `NEXT_PUBLIC_API_URL=https://<api-host>`; deploy API + web (Dockerfiles/compose provided; not executed locally because Docker is absent).
+6. Bootstrap first `platform_admins` row; log in at `/login` → Admin tab; provision first mediator (rate, grace days, invite code, owner account).
+7. Smoke test in production: buyer Google sign-in and Email OTP request (real Hostinger email), invite join, optional WhatsApp number save, slot approval, compressed proof upload to R2, queue approval, sheet dry-run/apply, CSV export, admin lock/unlock, audit view.
+8. Schedule daily `python -m app.workers.due_queue_job --advance-locks --json` and monthly invoice generation.
+
+Optional verification still pending external credentials:
+- Live R2 smoke test (`STORAGE_BACKEND=r2`): presign → PUT → commit → preview GET.
+- Live Google OAuth sign-in and live Hostinger SMTP Email OTP test.
+- Live SMS webhook test with real gateway (only if `AUTH_ENABLE_SMS_OTP` is turned on later).
+- `docker compose -f infra/docker-compose.yml up --build` on a Docker-enabled host.
+
+---
+
+## 5. Demo data (local only)
+
+- Mediators: **Arclight Media** (`ARCLIGHT25`, ₹4/deal, owner `owner@arclight.test`), **Northstar Growth** (`NORTHSTAR25`, ₹5/deal, owner `owner@northstar.test`).
+- Staff password: `Mediator#12345`; admin `admin@mirex.test` / `Admin#12345`.
+- Buyers: cross-mediator `+919800000001` (Aarav), Arclight-only `+919800000002` (Meera), Northstar-only `+919800000003` (Rohan). Local OTP is displayed in the login response (`dev_otp`).
+- Seed includes a pending CSV import `seller_payout_pending.csv` with 2 matched + 6 conflicts (already paid, amount mismatch, unknown order, duplicate in file, invalid future date, formula injection) and cross-mediator order-id (`AMZ-1002`) + proof-hash collisions for anonymized alert demos.
+- Roles for RBAC demos: `verifier@arclight.test`, `payout@arclight.test` (same password).
+
+---
+
+## 6. Resume Prompt for Next Coding Agent (copy-paste)
+
+```text
+You are the Lead Orchestrator continuing MIREX (mirex.vfinite.com, by VFinite) in repository d:\mirex by vfinite\mirex.
+
+Read AGENTS.md, DESIGN.md, docs/HANDOFF.md, docs/STATE.json, docs/AUDIT_REPORT.md, docs/ARCHITECTURE.md, docs/STATE_MACHINE.md, docs/API_CONTRACT.md and docs/FILE_MAP.md before changing anything.
+
+Current state (2026-12-29): Gates 0–5 are COMPLETE and verified, plus ₹0 launch auth:
+- Backend/security: .venv\Scripts\python.exe -m pytest -q  ->  68 passed (19 security PoCs in tests/security; 11 auth-mode tests in apps/api/tests/test_auth_modes.py).
+- Frontend: apps/web uses Next 15.5.31 + React 19.2.9; npx tsc --noEmit exit 0; npm run build succeeds (19 routes).
+- E2E: .venv\Scripts\python.exe infra\dev\run_e2e.py --no-build  ->  10 passed across desktop-chrome 1440x900 and mobile-chrome 390x844 (embedded PG18 on project-local .pgdata; web on port 3100 via E2E_WEB_PORT; system Chrome via channel "chrome").
+- Auth: Google OAuth primary + Email OTP via Hostinger SMTP; SMS OTP dormant behind AUTH_ENABLE_SMS_OTP=false (returns 503 SMS_OTP_DISABLED).
+- No known bugs. No TODO stubs. Do all installs/downloads inside the repo (venv, .cache, node_modules, .pgdata); do not install to C:.
+
+Remaining work is production provisioning for mirex.vfinite.com, not application code:
+1. Neon DATABASE_URL -> apply infra/migrations/001_init_mirex.sql then 002_auth_email_oauth.sql.
+2. Cloudflare R2 credentials/bucket + CORS -> set STORAGE_BACKEND=r2.
+3. Google OAuth Web Client -> GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI; AUTH_ENABLE_GOOGLE_OAUTH=true, AUTH_GOOGLE_DEV_MODE=false.
+4. Hostinger SMTP -> SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS / SMTP_FROM; AUTH_ENABLE_EMAIL_OTP=true. Keep AUTH_ENABLE_SMS_OTP=false (do not need SMS secrets at launch).
+5. Production JWT_SECRET / OTP_PEPPER; APP_ENV=production, OTP_DEV_MODE=false, COOKIE_SECURE=true, WEB_ORIGIN=https://mirex.vfinite.com, NEXT_PUBLIC_API_URL/API_PUBLIC_URL.
+6. Deploy API + web (Dockerfiles / infra/docker-compose.yml provided; Docker was unavailable on the build machine), bootstrap the first platform_admin via app.security.hash_password, and smoke-test real R2, Google OAuth and SMTP.
+If the user instead asks for code changes, work on a branch, preserve all invariants in AGENTS.md (zero cashback custody, tenant isolation, no raw images in Postgres, dry-run-first sheet sync, immutable ledger, no fake completeness), update all four continuity files (docs/HANDOFF.md, docs/STATE.json, docs/FILE_MAP.md, docs/CHANGELOG_AGENTS.md) after each milestone, and re-run the listed verification commands.
+```

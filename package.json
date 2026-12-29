@@ -1,0 +1,23 @@
+{
+  "name": "mirex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MIREX (mirex.vfinite.com) by VFinite — multi-mediator deal tracking, proof verification, sheet-to-portal payout reconciliation and unit-billed SaaS.",
+  "scripts": {
+    "e2e": ".venv/Scripts/python.exe infra/dev/run_e2e.py",
+    "e2e:desktop": ".venv/Scripts/python.exe infra/dev/run_e2e.py --project=desktop-chrome",
+    "e2e:mobile": ".venv/Scripts/python.exe infra/dev/run_e2e.py --project=mobile-chrome",
+    "e2e:ui": ".venv/Scripts/python.exe infra/dev/run_e2e.py --ui",
+    "db:serve": ".venv/Scripts/python.exe infra/dev/db_server.py serve --migrate",
+    "seed": ".venv/Scripts/python.exe infra/seed/seed_demo.py --reset",
+    "api:dev": ".venv/Scripts/python.exe -m uvicorn app.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 --reload",
+    "web:dev": "npm run dev --prefix apps/web",
+    "web:build": "npm run build --prefix apps/web",
+    "test:api": ".venv/Scripts/python.exe -m pytest -q"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.10.2",
+    "typescript": "5.7.3"
+  }
+}
