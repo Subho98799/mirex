@@ -7,7 +7,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+REPO_ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parents[1]
 
 _DEV_JWT_SECRET = "change-me-dev-only-secret-change-me-dev-only-secret"
 _DEV_OTP_PEPPER = "change-me-dev-only-otp-pepper"
