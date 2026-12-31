@@ -189,12 +189,12 @@ export default function DealsPage() {
           </div>
         ) : (
           <div className="hairline-card mt-5 overflow-hidden" data-testid="deals-list">
-            <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] gap-3 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-5 py-3 text-2xs font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)] md:grid">
+            <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_156px] gap-3 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-5 py-3 text-2xs font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)] md:grid">
               <span>Campaign</span>
               <span className="text-right">MRP</span>
               <span className="text-right">Refund</span>
               <span className="text-right">Your net cost</span>
-              <span className="text-right">Slots</span>
+              <span className="text-right">Slots left</span>
               <span />
             </div>
             {campaigns.map((c, idx) => {
@@ -203,7 +203,7 @@ export default function DealsPage() {
                 <div
                   key={c.id}
                   data-testid="deal-row"
-                  className="grid grid-cols-1 gap-3 border-b-[1.5px] border-[var(--ink)]/15 px-5 py-5 transition-colors last:border-b-0 hover:bg-[#fffdf5] md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] md:items-center"
+                  className="grid grid-cols-1 gap-3 border-b-[1.5px] border-[var(--ink)]/15 px-5 py-5 transition-colors last:border-b-0 hover:bg-[#fffdf5] md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_156px] md:items-center"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span
@@ -240,9 +240,12 @@ export default function DealsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 md:block md:text-right">
                     <span className="eyebrow md:hidden">Slots left</span>
-                    <span className="inline-flex items-center rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--ink)]">
+                    <span
+                      className="inline-flex items-center rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--ink)]"
+                      title={`${c.remaining_slots} of ${c.total_slots} slots left`}
+                    >
                       {c.remaining_slots}
-                      <span className="text-[var(--ink-muted)]">/{c.total_slots}</span>
+                      <span className="ml-1 text-[var(--ink-muted)]">of {c.total_slots} left</span>
                     </span>
                   </div>
                   <div className="flex md:justify-end">
@@ -309,7 +312,7 @@ export default function DealsPage() {
                 <span className="font-mono tabular-nums">{formatPaise(selected.user_less_paise)}</span>
               </div>
               <div className="mt-1 border-t border-[var(--hairline)] pt-2 text-[var(--ink-muted)]">
-                Slots remaining: <span className="font-mono tabular-nums text-[var(--ink)]">{selected.remaining_slots}</span> · Return window {selected.return_window_days} days
+                Slots left: <span className="font-mono tabular-nums text-[var(--ink)]">{selected.remaining_slots} of {selected.total_slots}</span> · Return window {selected.return_window_days} days
               </div>
             </div>
             <div>
