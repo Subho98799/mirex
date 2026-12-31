@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Store } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { buyerApi, errorMessage, authApi } from "@/lib/api";
 import { formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS } from "@/lib/format";
 import type { InvitePreview, Principal } from "@contracts/types";
@@ -55,32 +55,32 @@ export default function JoinPage() {
   };
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-2xl px-4 py-10">
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded border border-[var(--accent)] bg-[rgba(34,211,238,0.08)] text-[var(--accent)]">
-            <Store size={16} strokeWidth={1.5} />
+    <main className="mx-auto min-h-screen w-full max-w-2xl px-4 py-10 sm:py-14">
+      <div className="mb-7 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 rotate-[-3deg] items-center justify-center rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--blue)]">
+            <img src="/mirex-mark-yellow.png" alt="" width={128} height={139} className="h-[24px] w-auto" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-base font-semibold leading-5 tracking-tight">MIREX</div>
-            <div className="eyebrow">Invite · {inviteCode}</div>
+            <img src="/mirex-wordmark-ink.png" alt="MIREX" width={480} height={111} className="block h-[16px] w-auto" />
+            <div className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Invite · {inviteCode}</div>
           </div>
         </div>
-        <Link href="/login" className="text-xs text-[var(--ink-secondary)]">
+        <Link href="/login" className="btn btn-sm btn-ghost">
           Sign in
         </Link>
       </div>
 
       {loading ? (
-        <div className="hairline-card space-y-3 p-5">
+        <div className="hairline-card space-y-3.5 p-6">
           <div className="skeleton w-1/3" />
-          <div className="skeleton w-2/3" />
-          <div className="skeleton h-16 w-full" />
+          <div className="skeleton h-5 w-2/3" />
+          <div className="skeleton h-20 w-full rounded-xl" />
         </div>
       ) : error ? (
         <div className="space-y-4">
           <div className="error-banner" role="alert">
-            <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+            <AlertCircle size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
           <Link href="/login" className="btn">
@@ -88,11 +88,11 @@ export default function JoinPage() {
           </Link>
         </div>
       ) : preview ? (
-        <div className="space-y-4">
-          <div className="hairline-card p-5">
-            <div className="eyebrow">You have been invited to</div>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">{preview.mediator.name}</h1>
-            <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+        <div className="space-y-5">
+          <div className="hairline-card p-6 sm:p-8">
+            <span className="sticker rotate-[-2deg] !bg-[var(--yellow)]">You have been invited to</span>
+            <h1 className="mt-4 text-[34px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[40px]">{preview.mediator.name}</h1>
+            <p className="mt-3 text-[14px] font-medium leading-6 text-[var(--ink-secondary)]">
               {preview.active_campaign_count} active deal campaign{preview.active_campaign_count === 1 ? "" : "s"}. Join with your mobile number to request a slot. Refunds are paid by the mediator directly to your UPI after verification.
             </p>
 

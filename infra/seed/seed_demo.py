@@ -36,7 +36,7 @@ import psycopg  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import apply_migrations, connect, reset_database  # noqa: E402
 from app.security import Principal, hash_password  # noqa: E402
-from app.services.billing_service import record_billing_entry  # noqa: E402
+from app.services.billing_service import generate_invoice, mark_invoice_paid, record_billing_entry  # noqa: E402
 from app.services.followup_service import today_ist  # noqa: E402
 from app.services.sheet_sync_service import dry_run_import  # noqa: E402
 from app.services.tenant_guard import write_audit  # noqa: E402
@@ -60,7 +60,7 @@ def _write_local_object(object_key: str, data: bytes) -> None:
     path.write_bytes(data)
 
 
-def seed(conn: psycopg.Connection, reset: bool = True) -> dict:
+def seed(conn: psycopg.Connection, reset: bool = True, extras: bool = False) -> dict:
     settings = get_settings()
     if reset:
         reset_database(conn)
@@ -348,6 +348,69 @@ def seed(conn: psycopg.Connection, reset: bool = True) -> dict:
         seller_id=None,
     )
 
+    extra_summary: dict = {}
+    if extras:
+        # Rich local demo data for buyer/mediator/admin panels. Off by default so
+        # tests and E2E keep their exact deterministic base dataset.
+        def make_pending_slot(mediator_id, campaign, buyer, reviewer, note):
+            sr = conn.execute(
+                "INSERT INTO slot_requests (campaign_id, mediator_id, buyer_id, reviewer_name, note) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+                (campaign["id"], mediator_id, buyer["id"], reviewer, note),
+            ).fetchone()
+            order = conn.execute(
+                """
+                INSERT INTO orders
+                    (mediator_id, campaign_id, seller_id, buyer_id, slot_request_id, reviewer_name,
+                     expected_refund_paise, whatsapp_number, status)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'REQUESTED')
+                RETURNING *
+                """,
+                (
+                    mediator_id, campaign["id"], campaign["seller_id"], buyer["id"], sr["id"],
+                    reviewer, campaign["refund_paise"], buyer["whatsapp_number"],
+                ),
+            ).fetchone()
+            return sr, order
+
+        _, o_sr1 = make_pending_slot(med_a["id"], camp_a2, buyer1, "Aarav S.", "Please approve for the Flipkart fashion deal.")
+        _, o_sr2 = make_pending_slot(med_a["id"], camp_a3, buyer2, "Meera I.", "Need a slot this week for the Nykaa beauty review.")
+        _, o_sr3 = make_pending_slot(med_b["id"], camp_b3, buyer3, "Rohan D.", "Blinkit grocery bundle request.")
+
+        # Open appeal for the mediator queue and the buyer appeal view.
+        a7 = make_order(
+            mediator_id=med_a["id"], campaign=camp_a3, buyer=buyer2, reviewer="Meera I.",
+            status="APPEAL_OPEN", marketplace_order_id="NYK-3007", normalized="NYK-3007", paid_amount=99900,
+            ordered_at=today - timedelta(days=20), delivered_at=today - timedelta(days=17),
+            return_due_at=today + timedelta(days=13), upi_id="meera@ybl", whatsapp="+919800000002",
+            notes="Seed: open appeal awaiting mediator response.", version=4,
+        )
+        conn.execute(
+            """
+            INSERT INTO appeals (order_id, mediator_id, buyer_id, reason, status, prior_order_status)
+            VALUES (%s, %s, %s, %s, 'open', 'REVIEW_SUBMITTED')
+            """,
+            (a7["id"], med_a["id"], buyer2["id"], "Review proof was rejected even though my review is live on the marketplace account."),
+        )
+
+        # Northstar: one paid invoice (history) plus one fresh unbilled completed deal.
+        inv = generate_invoice(conn, admin["id"], med_b["id"], today - timedelta(days=40), today + timedelta(days=1))
+        mark_invoice_paid(conn, admin["id"], inv["id"], f"INV-{today.strftime('%Y-%m')}-NS01")
+        b3 = make_order(
+            mediator_id=med_b["id"], campaign=camp_b3, buyer=buyer3, reviewer="Rohan D.",
+            status="PAID", marketplace_order_id="BLK-6003", normalized="BLK-6003", paid_amount=89900,
+            ordered_at=today - timedelta(days=30), delivered_at=today - timedelta(days=27),
+            return_due_at=today + timedelta(days=3), upi_id="rohan@paytm", whatsapp="+919800000003",
+            paid_at=today - timedelta(days=1), payout_method="UPI", payout_ref="UTR-SEED-B3",
+            notes="Seed: completed deal, unbilled.", version=3,
+        )
+        record_billing_entry(conn, med_b["id"], b3["id"])
+        extra_summary = {
+            "pending_slot_orders": [str(o_sr1["id"]), str(o_sr2["id"]), str(o_sr3["id"])],
+            "appeal_order": str(a7["id"]),
+            "northstar_paid_invoice": str(inv["id"]),
+            "b3": str(b3["id"]),
+        }
+
     write_audit(
         conn,
         mediator_id=None,
@@ -372,6 +435,7 @@ def seed(conn: psycopg.Connection, reset: bool = True) -> dict:
         "pending_import_summary": pending_import["conflict_summary"],
         "proof_hashes": {"shared_sha256": shared_sha, "review_sha256": review_sha},
         "passwords": {"mediator": settings.seed_mediator_password, "admin": settings.seed_admin_password},
+        "extras": extra_summary,
     }
 
 
@@ -380,13 +444,14 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="truncate all tables before seeding")
     parser.add_argument("--dsn", default=None, help="PostgreSQL DSN (defaults to DATABASE_URL)")
     parser.add_argument("--no-migrate", action="store_true", help="skip applying migrations first")
+    parser.add_argument("--extras", action="store_true", help="add rich local demo data (pending slot requests, appeal, paid invoice)")
     args = parser.parse_args()
 
     with connect(args.dsn) as conn:
         if not args.no_migrate:
             apply_migrations(conn)
         try:
-            summary = seed(conn, reset=args.reset)
+            summary = seed(conn, reset=args.reset, extras=args.extras)
         except psycopg.errors.UniqueViolation:
             conn.rollback()
             print("Database already contains seed data. Re-run with --reset.", file=sys.stderr)

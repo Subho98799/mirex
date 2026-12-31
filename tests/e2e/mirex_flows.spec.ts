@@ -439,7 +439,7 @@ test("admin invoice generator, anonymized alerts, buyer tenant isolation, anti-s
   await expect(page.getByTestId("deal-row").filter({ hasText: "Amazon Home Essentials" })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 
-  // Anti-slop visual contract: obsidian canvas, no glassmorphism blur, no bento radius blocks
+  // Visual contract: warm paper canvas, no glassmorphism blur, no oversized bento radius blocks
   const styles = await page.evaluate(() => {
     const els = Array.from(document.querySelectorAll("body *"));
     const blurred = els.filter((el) => {
@@ -453,7 +453,7 @@ test("admin invoice generator, anonymized alerts, buyer tenant isolation, anti-s
     }).length;
     return { bg: getComputedStyle(document.body).backgroundColor, blurred, bento };
   });
-  expect(styles.bg).toBe("rgb(9, 10, 13)");
+  expect(styles.bg).toBe("rgb(255, 251, 240)");
   expect(styles.blurred).toBe(0);
   expect(styles.bento).toBe(0);
 

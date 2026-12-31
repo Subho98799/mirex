@@ -105,27 +105,32 @@ export default function DealsPage() {
   return (
     <div className="min-h-screen bg-[var(--canvas)]">
       <BuyerHeader />
-      <main className="mx-auto w-full max-w-5xl px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="page-title">Deal catalog</h1>
-            <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
-              Campaigns from mediators you joined. Refunds settle off-platform to your UPI after proof verification.
+      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="sticker rotate-[-2deg] !bg-[var(--yellow)]">Deal catalog</span>
+            <h1 className="mt-4 page-title">Pick a deal. Upload proof. Get paid back.</h1>
+            <p className="mt-2 text-[14px] font-medium leading-6 text-[var(--ink-secondary)]">
+              Campaigns from mediators you joined. Refunds settle off-platform to your UPI after proof verification —{" "}
+              <span className="hand text-[20px] leading-none text-[var(--red)]">never through Mirex.</span>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {memberships.map((m) => (
-              <span key={m.mediator_id} className="inline-flex items-center gap-1.5 rounded border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--ink-secondary)]">
-                <Store size={12} strokeWidth={1.5} />
+          <div className="flex flex-wrap items-center gap-2">
+            {memberships.map((m, i) => (
+              <span
+                key={m.mediator_id}
+                className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--ink)]"
+              >
+                <Store size={13} strokeWidth={2} style={{ color: ["#1a73e8", "#ea4335", "#34a853", "#fbbc05"][i % 4] }} />
                 {m.name}
               </span>
             ))}
           </div>
         </div>
 
-        <form onSubmit={join} className="hairline-card mt-4 flex flex-wrap items-end gap-2 p-3">
-          <div className="min-w-[180px] flex-1">
-            <label htmlFor="invite-code" className="eyebrow mb-1 block">
+        <form onSubmit={join} className="hairline-card mt-6 flex flex-wrap items-end gap-3 p-4">
+          <div className="min-w-[200px] flex-1">
+            <label htmlFor="invite-code" className="eyebrow mb-1.5 block">
               Join a mediator workspace
             </label>
             <input
@@ -138,13 +143,13 @@ export default function DealsPage() {
               autoCapitalize="characters"
             />
           </div>
-          <button type="submit" className="btn" disabled={joining || !inviteCode.trim()} data-testid="join-invite-submit">
-            {joining ? <Loader2 size={13} strokeWidth={1.5} className="animate-spin" /> : <Plus size={13} strokeWidth={1.5} />}
+          <button type="submit" className="btn btn-primary" disabled={joining || !inviteCode.trim()} data-testid="join-invite-submit">
+            {joining ? <Loader2 size={13} strokeWidth={2} className="animate-spin" /> : <Plus size={14} strokeWidth={2.4} />}
             {joining ? "Joining…" : "Join workspace"}
           </button>
           {joinError ? (
             <div className="error-banner w-full" role="alert">
-              <AlertCircle size={14} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+              <AlertCircle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
               <span>{joinError}</span>
             </div>
           ) : null}
@@ -152,7 +157,7 @@ export default function DealsPage() {
 
         {error ? (
           <div className="error-banner mt-4" role="alert">
-            <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+            <AlertCircle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
             <span>{error}</span>
             <button type="button" className="link-button ml-auto text-xs" onClick={() => void load()}>
               Retry
@@ -161,28 +166,30 @@ export default function DealsPage() {
         ) : null}
 
         {loading ? (
-          <div className="hairline-card mt-4 divide-y divide-[var(--hairline)]">
+          <div className="hairline-card mt-5 divide-y divide-[var(--ink)]/10">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex items-center justify-between gap-4 p-4">
-                <div className="w-2/3 space-y-2">
-                  <div className="skeleton w-1/2" />
+              <div key={i} className="flex items-center justify-between gap-4 p-5">
+                <div className="w-2/3 space-y-2.5">
+                  <div className="skeleton h-4 w-1/2" />
                   <div className="skeleton w-3/4" />
                 </div>
-                <div className="skeleton h-8 w-24" />
+                <div className="skeleton h-9 w-28 rounded-full" />
               </div>
             ))}
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="hairline-card mt-4 px-6 py-12 text-center">
-            <Store size={22} strokeWidth={1.5} className="mx-auto text-[var(--ink-muted)]" />
-            <div className="mt-2 text-sm font-medium text-[var(--ink-secondary)]">No campaigns available yet</div>
-            <p className="mx-auto mt-1 max-w-md text-xs text-[var(--ink-muted)]">
+          <div className="hairline-card mt-5 px-6 py-14 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-[var(--ink)] !bg-[var(--yellow)] text-[var(--ink)] shadow-[3px_3px_0_var(--ink)]">
+              <Store size={24} strokeWidth={2} />
+            </span>
+            <div className="mt-4 text-[18px] font-extrabold tracking-[-0.02em] text-[var(--ink)]">No campaigns available yet</div>
+            <p className="mx-auto mt-2 max-w-md text-[13px] font-medium leading-6 text-[var(--ink-muted)]">
               Join a mediator workspace with an invite code above, or ask your mediator for an invite link. Campaigns with open slots will appear here.
             </p>
           </div>
         ) : (
-          <div className="hairline-card mt-4 overflow-hidden" data-testid="deals-list">
-            <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] gap-3 border-b border-[var(--hairline)] bg-[var(--canvas)]/60 px-4 py-2 text-2xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] md:grid">
+          <div className="hairline-card mt-5 overflow-hidden" data-testid="deals-list">
+            <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] gap-3 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-5 py-3 text-2xs font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)] md:grid">
               <span>Campaign</span>
               <span className="text-right">MRP</span>
               <span className="text-right">Refund</span>
@@ -190,52 +197,63 @@ export default function DealsPage() {
               <span className="text-right">Slots</span>
               <span />
             </div>
-            {campaigns.map((c) => (
-              <div
-                key={c.id}
-                data-testid="deal-row"
-                className="grid grid-cols-1 gap-3 border-b border-[var(--hairline)] px-4 py-4 last:border-b-0 md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] md:items-center"
-              >
-                <div className="min-w-0">
-                  <div className="text-[14px] font-medium leading-5 text-[var(--ink)]">{c.title}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-muted)]">
-                    <span>{PLATFORM_LABELS[c.platform] || c.platform}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{REVIEW_TYPE_LABELS[c.review_type] || c.review_type}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{c.return_window_days}-day return window</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[var(--ink-secondary)]">{c.mediator_name}</span>
+            {campaigns.map((c, idx) => {
+              const dotColor = ["#4285f4", "#ea4335", "#34a853", "#fbbc05"][idx % 4];
+              return (
+                <div
+                  key={c.id}
+                  data-testid="deal-row"
+                  className="grid grid-cols-1 gap-3 border-b-[1.5px] border-[var(--ink)]/15 px-5 py-5 transition-colors last:border-b-0 hover:bg-[#fffdf5] md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] md:items-center"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      className="mt-1.5 hidden h-3 w-3 shrink-0 rounded-full border-[1.5px] border-[var(--ink)] sm:block"
+                      style={{ background: dotColor }}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[16px] font-extrabold leading-5 tracking-[-0.025em] text-[var(--ink)]">{c.title}</div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[var(--ink-muted)]">
+                        <span className="rounded-full border border-[var(--ink)]/20 bg-[var(--canvas-soft)] px-2 py-0.5 text-[var(--ink-secondary)]">
+                          {PLATFORM_LABELS[c.platform] || c.platform}
+                        </span>
+                        <span>{REVIEW_TYPE_LABELS[c.review_type] || c.review_type}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{c.return_window_days}-day return window</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[var(--ink-secondary)]">{c.mediator_name}</span>
+                      </div>
+                      {c.rules_text ? <div className="mt-2 line-clamp-2 text-xs font-medium leading-5 text-[var(--ink-secondary)]">{c.rules_text}</div> : null}
+                    </div>
                   </div>
-                  {c.rules_text ? <div className="mt-1.5 line-clamp-2 text-xs text-[var(--ink-secondary)]">{c.rules_text}</div> : null}
+                  <div className="flex items-center justify-between gap-2 md:block md:text-right">
+                    <span className="eyebrow md:hidden">MRP</span>
+                    <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--ink-secondary)]">{formatPaise(c.mrp_paise)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 md:block md:text-right">
+                    <span className="eyebrow md:hidden">Refund</span>
+                    <span className="font-mono text-[14px] font-semibold tabular-nums text-[var(--status-paid)]">{formatPaise(c.refund_paise)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 md:block md:text-right">
+                    <span className="eyebrow md:hidden">Your net cost</span>
+                    <span className="font-mono text-[14px] font-semibold tabular-nums text-[var(--ink)]">{formatPaise(c.user_less_paise)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 md:block md:text-right">
+                    <span className="eyebrow md:hidden">Slots left</span>
+                    <span className="inline-flex items-center rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--ink)]">
+                      {c.remaining_slots}
+                      <span className="text-[var(--ink-muted)]">/{c.total_slots}</span>
+                    </span>
+                  </div>
+                  <div className="flex md:justify-end">
+                    <button type="button" className="btn btn-primary w-full md:w-auto" onClick={() => openRequest(c)} data-testid="request-slot-button">
+                      Request Slot
+                      <ArrowRight size={14} strokeWidth={2.2} />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 md:block md:text-right">
-                  <span className="eyebrow md:hidden">MRP</span>
-                  <span className="font-mono text-[13px] tabular-nums text-[var(--ink-secondary)]">{formatPaise(c.mrp_paise)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2 md:block md:text-right">
-                  <span className="eyebrow md:hidden">Refund</span>
-                  <span className="font-mono text-[13px] tabular-nums text-[var(--status-paid)]">{formatPaise(c.refund_paise)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2 md:block md:text-right">
-                  <span className="eyebrow md:hidden">Your net cost</span>
-                  <span className="font-mono text-[13px] tabular-nums text-[var(--ink)]">{formatPaise(c.user_less_paise)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2 md:block md:text-right">
-                  <span className="eyebrow md:hidden">Slots left</span>
-                  <span className="font-mono text-[13px] tabular-nums text-[var(--ink)]">
-                    {c.remaining_slots}
-                    <span className="text-[var(--ink-muted)]">/{c.total_slots}</span>
-                  </span>
-                </div>
-                <div className="flex md:justify-end">
-                  <button type="button" className="btn btn-primary w-full md:w-auto" onClick={() => openRequest(c)} data-testid="request-slot-button">
-                    Request Slot
-                    <ArrowRight size={13} strokeWidth={1.5} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>

@@ -129,7 +129,7 @@ export default function AdminAlertsPage() {
 
       <section className="mt-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Anonymized collision alerts</h2>
+          <h2 className="section-heading">Anonymized collision alerts</h2>
           <span className="inline-flex items-center gap-1.5 rounded border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 text-2xs text-[var(--ink-secondary)]">
             <EyeOff size={12} strokeWidth={1.5} /> Aggregated only · {data?.alerts.length ?? 0} alert{data?.alerts.length === 1 ? "" : "s"}
           </span>
@@ -152,7 +152,7 @@ export default function AdminAlertsPage() {
 
       <section className="mt-6">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Audit log viewer</h2>
+          <h2 className="section-heading">Audit log viewer</h2>
           <span className="text-xs text-[var(--ink-muted)]">Append-only. Click any row to inspect before/after JSON.</span>
         </div>
         <form onSubmit={applyFilters} className="hairline-card mb-3 flex flex-wrap items-end gap-2 p-3">

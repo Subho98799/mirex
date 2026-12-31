@@ -188,7 +188,7 @@ export default function AdminBillingPage() {
       <section className="hairline-card mt-5 p-4">
         <div className="flex items-center gap-2">
           <ReceiptText size={15} strokeWidth={1.5} className="text-[var(--accent)]" />
-          <h2 className="text-sm font-semibold tracking-tight">Generate invoice</h2>
+          <h2 className="section-heading">Generate invoice</h2>
         </div>
         <p className="mt-1 text-xs text-[var(--ink-muted)]">
           Leave both dates blank to invoice the prior calendar month (Asia/Kolkata). Provide both dates to invoice any explicit window. Only unbilled ledger entries are snapshotted.
@@ -239,7 +239,7 @@ export default function AdminBillingPage() {
 
       <section className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Billing periods</h2>
+          <h2 className="section-heading">Billing periods</h2>
           <span className="text-xs text-[var(--ink-muted)]">Ledger entries attached to a period are immutable at the database layer.</span>
         </div>
         <LedgerTable

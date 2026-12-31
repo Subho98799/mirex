@@ -3,6 +3,7 @@
 node_modules/
 .cache/
 .next/
+.next-e2e/
 out/
 dist/
 *.tsbuildinfo

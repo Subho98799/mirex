@@ -12,10 +12,10 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 | File | Responsibility | Key contents / exports | Notes |
 | --- | --- | --- | --- |
 | `AGENTS.md` **[SPEC]** | Master constitution & sub-agent protocol | Business/legal invariants, gates, continuity protocol, security checklist | Provided; unchanged. |
-| `DESIGN.md` **[SPEC]** | Anti-slop UI/UX specification | Color tokens, typography, portal IA, required primitives | Provided; unchanged. |
+| `DESIGN.md` **[SPEC][M]** | Anti-slop UI/UX specification | Warm editorial color tokens, typography, portal IA, required primitives | Updated to match the implemented festival-poster-on-paper system. |
 | `README.md` **[NEW]** | Quick start, demo accounts, tests, production config | Setup/run/test commands, env notes | — |
 | `.env.example` **[SPEC][M]** | Environment contract | DB, auth, OTP/SMS, S3_*/R2_* storage (Backblaze B2 example), billing, seed vars; added `API_PUBLIC_URL`, `SMS_*` | Copy to `.env`. |
-| `.gitignore` **[NEW][M]** | Ignore local toolchains/data + secrets | `.venv`, `node_modules`, `.cache`, `.next`, `.pgdata`, `.data`, test artifacts; ignores `.env`, `.env.*`, `apps/**/.env`, `apps/**/.env.*` but keeps `.env.example` | Verified `apps/api/.env` is ignored. |
+| `.gitignore` **[NEW][M]** | Ignore local toolchains/data + secrets | `.venv`, `node_modules`, `.cache`, `.next`, `.next-e2e`, `.pgdata`, `.data`, test artifacts; ignores `.env`, `.env.*`, `apps/**/.env`, `apps/**/.env.*` but keeps `.env.example` | Verified `apps/api/.env` is ignored. |
 | `package.json` **[NEW]** | Root Playwright/scripts manifest | scripts `e2e`, `e2e:desktop`, `e2e:mobile`, `db:serve`, `seed`, `api:dev`, `web:dev`, `test:api`; devDeps `@playwright/test`, TypeScript | Root `node_modules` holds Playwright only. |
 | `playwright.config.ts` **[NEW]** | Playwright config | Projects `desktop-chrome` (1440×900) and `mobile-chrome` (390×844), `channel: "chrome"`, baseURL default `http://localhost:3100` (`E2E_WEB_PORT`), optional webServer when not managed by `run_e2e.py` | Uses system Chrome; no browser download. |
 | `pytest.ini` **[NEW]** | Pytest config | `testpaths = tests apps/api/tests`, `pythonpath = . apps/api` | — |
@@ -33,7 +33,7 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 | `apps/api/Dockerfile` **[NEW]** | API container image | python:3.12-slim, installs `pyproject.toml` + `app`, runs uvicorn on 8000 | Not executed locally (no Docker). |
 | `apps/api/scripts/export_openapi.py` **[NEW]** | Export OpenAPI contract | imports `app.main.app`, writes `packages/contracts/openapi.json` | — |
 | `apps/api/app/__init__.py` **[NEW]** | Package marker | — | — |
-| `apps/api/app/main.py` **[SPEC]** | FastAPI application assembly | `app` (FastAPI), CORS allowlist, `GET /`, `GET /api/health`, validation/invalid-transition handlers, router registration order (exports before orders), `/api/docs`, `/api/openapi.json` | config, db, all routers, state_machine |
+| `apps/api/app/main.py` **[SPEC][M]** | FastAPI application assembly | `app` (FastAPI), CORS allowlist + dev loopback/private-LAN origin regex, `GET /`, `GET /api/health`, validation/invalid-transition handlers, router registration order (exports before orders), `/api/docs`, `/api/openapi.json` | config, db, all routers, state_machine |
 | `apps/api/app/config.py` **[SPEC][M]** | Typed settings + production guards |   `Settings`, `get_settings()`, `REPO_ROOT`; storage resolution properties `storage_endpoint_url` (S3_ENDPOINT_URL > R2_ENDPOINT_URL > R2_ACCOUNT_ID URL), `storage_region` (S3_REGION > B2-derived > `auto`), `storage_access_key_id`/`storage_secret_access_key`/`storage_bucket` (S3_* > R2_*); auth provider flags (`AUTH_ENABLE_GOOGLE_OAUTH`, `AUTH_ENABLE_EMAIL_OTP`, `AUTH_ENABLE_SMS_OTP=false`), `GOOGLE_*`, `AUTH_GOOGLE_DEV_*`, `SMTP_*`, `SMS_*`; validates production secrets, OTP dev mode, cookie secure, R2, provider config presence, dev Google mode off; `web_origins`, `local_storage_path` | pydantic-settings |
 | `apps/api/app/db.py` **[SPEC]** | PostgreSQL helpers | `connect`, `get_db` (per-request connection), `db_connection`, `apply_migrations`, `apply_migration_file`, `reset_database`, `ALL_TABLES` | psycopg3 `dict_row` |
 | `apps/api/app/security.py` **[SPEC][M]** | Auth primitives | `Principal`, `hash_password`/`verify_password` (Argon2id), `normalize_phone_e164`, `normalize_email`, `generate_otp`, `hash_otp`/`verify_otp` (HMAC-SHA256 + pepper), `create_access_token`/`decode_access_token` (HS256), `principal_from_claims`, `set_session_cookie`/`clear_session_cookie`, `SlidingWindowLimiter`, `login_limiter`, `otp_ip_limiter` | PyJWT, argon2-cffi, config |
@@ -89,23 +89,26 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 
 | File | Responsibility | Key contents | Dependencies |
 | --- | --- | --- | --- |
-| `apps/web/package.json` **[SPEC][M]** | Web manifest/scripts | Next 15.5.31, React 19.2.9, Tailwind 3.4, lucide-react 0.468, fontsource Inter/JetBrains Mono; `start` accepts `-p` | — |
+| `apps/web/package.json` **[SPEC][M]** | Web manifest/scripts | Next 15.5.31, React 19.2.9, Tailwind 3.4, lucide-react 0.468, fontsource Plus Jakarta Sans/Archivo Black/Caveat/JetBrains Mono; `start` accepts `-p` | — |
 | `apps/web/tsconfig.json` **[NEW]** | TS strict config | paths `@/*`, `@contracts/*` → `../../packages/contracts/src/*`; externalDir included | — |
-| `apps/web/next.config.ts` **[SPEC]** | Next config | `reactStrictMode`, `poweredByHeader:false`, `experimental.externalDir` | Requires Next 15+. |
+| `apps/web/next.config.ts` **[SPEC][M]** | Next config | `distDir` from `NEXT_DIST_DIR` (default `.next`; E2E uses `.next-e2e`), `reactStrictMode`, `poweredByHeader:false`, `experimental.externalDir` | Requires Next 15+. |
 | `apps/web/postcss.config.js` **[NEW]** | PostCSS | tailwindcss + autoprefixer | — |
-| `apps/web/tailwind.config.ts` **[NEW]** | Tailwind theme | token-mapped colors, hairline borders, Inter/JetBrains Mono, radii | — |
+| `apps/web/tailwind.config.ts` **[NEW][M]** | Tailwind theme | token-mapped warm editorial colors, ink borders, hard offset shadows, Plus Jakarta Sans/Archivo Black display/Caveat/JetBrains Mono, radii | — |
 | `apps/web/Dockerfile` **[NEW]** | Multi-stage web image | builds from repo root context (needs `packages/contracts`), runs `next start -p 3000` | Not executed locally. |
 | `apps/web/public/.gitkeep` **[NEW]** | Public dir placeholder | — | Dockerfile copies `public`. |
-| `apps/web/src/styles/tokens.css` **[SPEC]** | DESIGN.md tokens + base styles | CSS variables, buttons, banners, skeleton shimmer, `.tabular`, `.eyebrow`, scrollbars; bans blur/gradients by omission | Imported after Tailwind in `layout.tsx`. |
+| `apps/web/src/styles/tokens.css` **[SPEC][M]** | DESIGN.md tokens + base styles | Warm editorial tokens (`--canvas #fffbf0`, `--canvas-soft #fff4dc`, `--surface #ffffff`, `--ink #111111`, `--ink-secondary #3f3d38`), `--font-display: Archivo Black`, cobalt `#1a73e8` / red `#ea4335` / yellow `#fbbc05` / green `#34a853`, hard offset shadows, `.hairline-card`/`.hairline-panel`, `.btn` variants, `.sticker`, `.marker-yellow`, `.page-title`, `.section-heading`, `.rainbow-bar`, marquee/float, `.footer-sticker` pop-in/hover + `.footer-eyes` glance animations, skeleton, dot-grid, scrollbars; no backdrop blur | Imported after Tailwind in `layout.tsx`. |
 | `apps/web/src/app/globals.css` **[NEW]** | Tailwind directives | `@tailwind base/components/utilities` | — |
-| `apps/web/src/app/layout.tsx` **[SPEC]** | Root layout | metadata, viewport theme `#090A0D`, local fontsource imports, globals + tokens | — |
-| `apps/web/src/app/icon.svg` **[NEW]** | Favicon | cyan shield/check on `#0E1117` | Avoids favicon 404 console errors. |
+| `apps/web/src/app/layout.tsx` **[SPEC][M]** | Root layout | metadata, viewport theme `#FFFBF0`, local fontsource Plus Jakarta Sans/Archivo Black 400/Caveat/JetBrains Mono imports, globals + tokens | — |
+| `apps/web/src/app/icon.png` **[NEW][M]** | Favicon | Brand M mark in yellow on ink rounded square (256px) | Replaces old `icon.svg`; avoids favicon 404 console errors. |
+| `apps/web/public/mirex-mark-{ink,cream,yellow}.png` **[NEW]** | Brand mark assets | Trimmed logo M mark (128×139) in ink/cream/yellow with alpha | Header, footer, sidebar, login and auth brand badges. |
+| `apps/web/public/mirex-wordmark-{ink,cream}.png` **[NEW]** | Brand wordmark assets | Trimmed MIREX wordmark (480×111) in ink/cream with alpha | Paired beside the mark in brand rows. |
+| `apps/web/public/mirex-full-{ink,cream}.png` **[NEW]** | Full lockup assets | Trimmed mark + MIREX lockup (600×515) in ink/cream with alpha | Available for larger brand placements / metadata. |
 
 ### 3.2 Lib (`apps/web/src/lib/`)
 
 | File | Responsibility | Key exports |
 | --- | --- | --- |
-| `api.ts` **[SPEC][M]** | Typed API client + error parsing + mutation idempotency + proof upload orchestration | `API_BASE`, `ApiError`, `errorMessage`, `apiFetch`, `authApi` (`config`, `requestEmailOtp`, `verifyEmailOtp`, `googleLogin`, `requestOtp`, `verifyOtp`, staff login), `buyerApi`, `uploadProof`, `mediatorApi`, `adminApi`, `QueueItem` types |
+| `api.ts` **[SPEC][M]** | Typed API client (hostname-aware `API_BASE` for loopback/LAN hosts) + error parsing + mutation idempotency + proof upload orchestration | `API_BASE`, `ApiError`, `errorMessage`, `apiFetch`, `authApi` (`config`, `requestEmailOtp`, `verifyEmailOtp`, `googleLogin`, `requestOtp`, `verifyOtp`, staff login), `buyerApi`, `uploadProof`, `mediatorApi`, `adminApi`, `QueueItem` types |
 | `imageCompress.ts` **[SPEC]** | Client-side image compression | `PROOF_MAX_BYTES`, `PROOF_MAX_DIMENSION`, `ALLOWED_INPUT_MIME`, `compressImage` (WebP → JPEG fallback, ≤1280px, ≤3 MiB), `formatBytes` |
 | `csvDownload.ts` **[SPEC]** | Authenticated CSV download | `downloadCsv(path, fallback)` parses `Content-Disposition`, blob anchor download |
 | `format.ts` **[NEW]** | Display formatting | `formatPaise`, `paiseToInput`, `rupeesToPaise`, `formatDate`, `formatDateTime`, `isoDate`, `daysAgoIso`, `shortId`, status/label maps, `statusTone`, `lockTone` |
@@ -129,7 +132,8 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 
 | Route file | Route | Responsibility | Key test hooks |
 | --- | --- | --- | --- |
-| `login/page.tsx` **[SPEC][M]** | `/login` | Tabs Buyer / Mediator / Admin; buyer: Continue with Google primary + Email OTP fallback, phone/SMS OTP rendered only when `/api/auth/config` reports `sms_otp_enabled: true`; OAuth error messages; redirects by role + safe `next` param | `login-tab-*`, `google-login-button`, `google-dev-note`, `login-email`, `login-send-email-otp`, `login-email-otp`, `login-email-name`, `login-verify-email`, `dev-otp`, dormant `login-phone`/`login-send-otp`/`login-otp`/`login-verify`, `otp-method-toggle`, `mediator-*`, `admin-*` |
+| `page.tsx` **[NEW][M]** | `/` | Warm editorial public Mirex by VFinite landing page: pill nav (`How it works`, `For Mediators`, `Pricing`), poster hero with sticker + marker highlight, code-rendered order ledger preview, marquee bands, 3-step colored cards, dark "Built for scale" capability cards, pricing ticket cards, site-blended poster footer: giant flex-centered Archivo Black `MIREX` aligned to the `max-w-6xl` content grid + 7 clickable site-palette stickers (blue triangle, coral pills, sunflower googly-eye circle, leaf starburst, cream pricing, blue how-it-works) with cream die-cut borders and Plus Jakarta Sans 800 labels; brand row mirrors the header logo; IntersectionObserver-gated pop-in/eye glance; role-aware `Go to Dashboard`/`Open Workspace` CTA without forced redirect | `landing-dashboard` |
+| `login/page.tsx` **[SPEC][M]** | `/login` | Warm editorial split-screen auth (cobalt festival panel + cream card): tabs Buyer / Mediator / Admin; buyer: Continue with Google primary + Email OTP fallback with 6-digit monospace slot input + 30s resend countdown, phone/SMS OTP rendered only when `/api/auth/config` reports `sms_otp_enabled: true`; back-to-home links; redirects by role + safe `next` param | `login-tab-*`, `google-login-button`, `google-dev-note`, `login-email`, `login-send-email-otp`, `login-email-otp`, `login-resend-email-otp`, `login-email-name`, `login-verify-email`, `dev-otp`, dormant `login-phone`/`login-send-otp`/`login-otp`/`login-verify`, `otp-method-toggle`, `mediator-*`, `admin-*` |
 | `auth/google/callback/page.tsx` **[NEW]** | `/auth/google/callback` | Google OAuth callback handling page (exchange code/state via API, redirect to safe `next`) | Complements `/api/auth/google/start` redirect flow |
 | `join/[inviteCode]/page.tsx` **[SPEC]** | `/join/[inviteCode]` | Invite preview, OTP sign-in redirect, join workspace action, campaign summary | `join-submit`, `join-login-link` |
 | `deals/page.tsx` **[SPEC]** | `/deals` | Buyer catalog from joined mediators, invite join form, Request Slot drawer | `deal-row`, `request-slot-button`, `slot-reviewer`, `slot-note`, `slot-submit`, `slot-requested-open-order`, `join-invite-*` |
@@ -172,7 +176,7 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 | `infra/docker-compose.yml` **[SPEC][M]** | Local prod-shaped stack | postgres:16-alpine, api, web (repo-root build context for contracts); volumes + healthcheck | Not executed locally (Docker unavailable). |
 | `infra/seed/seed_demo.py` **[SPEC]** | Deterministic seed + CLI (`--reset`, `--dsn`, `--no-migrate`) | `seed(conn, reset)`, `main()`; 2 mediators, 3 sellers, 6 campaigns, 3 buyers (one cross-mediator), 8 orders, 5 proofs (shared hash collision), 3 ledger entries, 1 pending CSV import with all 7 statuses, demo staff accounts | Also writes local demo proof PNGs when `STORAGE_BACKEND=local`. |
 | `infra/dev/db_server.py` **[NEW]** | Embedded Postgres dev helper | `serve [--migrate] [--seed] [--dsn-file]`, `dsn`; writes `.data/dev_database_url.txt` | — |
-| `infra/dev/run_e2e.py` **[NEW]** | One-command E2E orchestrator | starts embedded PG (`.pgdata/e2e`), migrates/seeds, optional web build, starts API :8000 + web :`E2E_WEB_PORT` (3100), runs Playwright CLI, cleans up | Verified 8 passed. |
+| `infra/dev/run_e2e.py` **[NEW][M]** | One-command E2E orchestrator | starts embedded PG (`.pgdata/e2e`), migrates/seeds, optional web build into isolated `NEXT_DIST_DIR` (`.next-e2e`), starts API :8000 + web :`E2E_WEB_PORT` (3100), runs Playwright CLI, cleans up | Verified 5+5 passed (desktop + mobile). |
 | `infra/__init__.py`, `infra/seed/__init__.py` **[NEW]** | Package markers | — | Allow `from infra.seed.seed_demo import seed`. |
 
 ---
@@ -187,7 +191,7 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 | `tests/security/test_idor_isolation.py` **[SPEC]** | Cross-tenant/buyer/admin IDOR PoCs | 7 tests: buyer order IDOR + export scope, catalog invite isolation, buyer→mediator/admin 403 matrix, mediator cross-tenant matrix + identical 404 body + untouched tenant B, client-supplied `mediator_id` ignored, anonymized dedup/admin alerts, suspension/deactivation immediate effect | 7 tests. |
 | `tests/security/test_csv_formula_injection.py` **[SPEC]** | Formula-injection PoCs | 5 tests: all 6 prefixes + leading-space, buyer export malicious cells, mediator export malicious cells, import flags + never applies formula rows (even force override), safe content-disposition/headers | 5 tests. |
 | `tests/security/test_upload_validation.py` **[SPEC]** | Upload/storage PoCs | 7 tests: presign allowlist/limits/state/tenant, local PUT signature/expiry/MIME/magic/size/empty, preview signing + safe headers, commit storage/format/checksum/size/prefix/traversal/magic/valid, dedup 3-key contract, no raw bytes in Postgres, cross-tenant 404 | 7 tests. |
-| `tests/e2e/mirex_flows.spec.ts` **[SPEC][M]** | Playwright E2E at both viewports | 5 tests (adds ₹0 auth launch: Google primary button, Email OTP fallback, dormant SMS hidden): full lifecycle (OTP → invite join → slot → order/review/final proofs → mark paid → unbilled increment → sheet dry-run/apply → seller + buyer CSV), appeal + admin soft/hard lock/unlock + audit, follow-ups/import wizard/queue/billing, admin invoice generator/anonymized alerts/buyer isolation/anti-slop computed styles. Per-test DB reset + console error + overflow assertions. | 8 total runs across projects. |
+| `tests/e2e/mirex_flows.spec.ts` **[SPEC][M]** | Playwright E2E at both viewports | 5 tests (adds ₹0 auth launch: Google primary button, Email OTP fallback, dormant SMS hidden): full lifecycle (OTP → invite join → slot → order/review/final proofs → mark paid → unbilled increment → sheet dry-run/apply → seller + buyer CSV), appeal + admin soft/hard lock/unlock + audit, follow-ups/import wizard/queue/billing, admin invoice generator/anonymized alerts/buyer isolation/anti-slop computed styles (body bg now `rgb(255, 251, 240)`). Per-test DB reset + console error + overflow assertions. | 10 total runs across projects. |
 
 ---
 
@@ -213,3 +217,14 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 - **Frontend → API:** all calls go through `lib/api.ts` with `credentials: "include"`; types come from `packages/contracts/src/types.ts` (type-only imports), so no runtime package coupling.
 - **TypeScript path aliases:** `@/*` → `apps/web/src/*`; `@contracts/*` → `packages/contracts/src/*`; requires Next `experimental.externalDir`.
 - **Tests:** root `conftest.py` starts embedded Postgres once per pytest session and reseeds per test; `tests/e2e` relies on `run_e2e.py` (or a manually supplied `DATABASE_URL` + running servers) and resets via the seed CLI.
+
+---
+
+## 9. 2026-12-31 additions
+
+- `apps/api/app/services/xlsx_reader.py` **[NEW]** — dependency-free `.xlsx` reader (`xlsx_bytes_to_rows`) used by the sheet import dry-run upload path; handles shared strings, inline strings, and Excel date serials in `paid_date` columns.
+- `infra/dev/make_demo_sheet.py` **[NEW]** — regenerates `apps/web/public/demo-payout-sheet.csv` and `.xlsx` (2 matched rows + 6 conflicts for demo order IDs).
+- `apps/web/public/demo-payout-sheet.{csv,xlsx}` **[NEW]** — downloadable demo payout sheets linked from `/mediator/import`.
+- `infra/seed/seed_demo.py` — `seed(conn, reset=True, extras=False)`; `--extras` adds pending slot requests/orders, open appeal, and a Northstar paid invoice + unbilled deal for local demos (tests/E2E keep base seed).
+- `apps/web/src/components/ui/SlideDrawer.tsx` — focus is set once on open (first field) and no longer re-runs on re-render, fixing cursor loss in drawer forms.
+- `apps/api/app/services/email_service.py` — `email_otp_dev_mode()` falls back to on-screen OTP in non-production when SMTP password is not configured.

@@ -27,7 +27,24 @@ import type {
 } from "@contracts/types";
 import { compressImage, type CompressedImage } from "./imageCompress";
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+function resolveApiBase(): string {
+  const explicit = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
+  if (typeof window === "undefined") return explicit || "http://localhost:8000";
+  if (!explicit) return `${window.location.protocol}//${window.location.hostname}:8000`;
+  try {
+    const parsed = new URL(explicit);
+    const loopback = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+    if (loopback.has(parsed.hostname) && parsed.hostname !== window.location.hostname) {
+      parsed.hostname = window.location.hostname;
+      return parsed.toString().replace(/\/$/, "");
+    }
+  } catch {
+    return explicit;
+  }
+  return explicit;
+}
+
+export const API_BASE = resolveApiBase();
 
 export class ApiError extends Error {
   status: number;

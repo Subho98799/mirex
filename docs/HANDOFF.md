@@ -2,8 +2,9 @@
 
 **Product:** Mirex (`mirex.vfinite.com`) · **Organization:** VFinite (`vfinite.com`)
 **Current phase:** Gate 5 COMPLETE — all gates 0–5 passed; ₹0 launch auth (Google OAuth primary + Email OTP fallback, SMS OTP dormant) verified.
-**Last updated (UTC):** 2026-12-29T10:00:00Z
-**Harness / model:** Freebuff · DeepSeek V4.1 Flash Efficient
+**Last updated (UTC):** 2026-12-31T12:10:00Z
+**Latest local changes (2026-12-31):** SlideDrawer focus fix (drawer inputs keep the cursor); `seed_demo.py --extras` rich demo data (3 pending slot requests, open appeal, Northstar paid invoice + unbilled deal) enabled by `npm run seed` and `db_server.py --seed`; `.xlsx` upload support + demo CSV/XLSX payout sheets on `/mediator/import`; local email OTP falls back to on-screen `dev_otp` without SMTP, and `/login` shows a "Use code" button. Local email is NOT sent on localhost unless `OTP_DEV_MODE=false` and `SMTP_*` (with `SMTP_PASS`) are set; production uses Hostinger SMTP.
+**Harness / model:** Kilo Code · deepseek-v4.1-flash:free
 **Repository root:** `d:\mirex by vfinite\mirex` (all toolchains, caches, data and downloads are project-local; nothing installed to C: beyond pre-existing system Python/Node/Chrome)
 
 ---
@@ -16,9 +17,11 @@
 | 1 Data & auth spine | PASS | Clean embedded PG18 migration → rollback (0 tables) → re-apply → seed; OTP + Argon2id + JWT + RBAC + tenant guard; 19 security PoCs green. |
 | 2 Core workflows | PASS | Atomic slot approval, presigned proofs + SHA-256/magic/size verification, anonymized dedup, wa.me follow-ups, appeals, buyer/seller CSV exports. |
 | 3 Sheet sync & billing | PASS | Dry-run catches all 7 conflict statuses; apply writes paid_at + audit + immutable ledger; live unbilled counter; invoice snapshot; grace → soft → hard → unlock. |
-| 4 UI/UX & anti-slop | PASS | `tsc --noEmit` exit 0, `next build` success (18 routes), Playwright 8 passed at 1440×900 and 390×844 with zero console errors. |
+| 4 UI/UX & anti-slop | PASS | `npx tsc --noEmit` exit 0, `next build` success (20 routes), Playwright 5+5 passed at 1440×900 and 390×844 with zero console errors. |
 | 5 Red-team & audit | PASS | `pytest -q` → **68 passed**; `pytest tests/security -q` → **19 passed**; `docs/AUDIT_REPORT.md` maps every requirement to files and executed commands. |
 | ₹0 Auth launch | PASS | Google OAuth primary + Email OTP via Hostinger SMTP; SMS OTP dormant (`AUTH_ENABLE_SMS_OTP=false`, 503 `SMS_OTP_DISABLED`); migration 002 up/down/re-up verified; login UI updated; `pytest apps/api/tests/test_auth_modes.py` → **11 passed**. |
+| UI/UX overhaul + landing | PASS | Public landing page at `/` with role-aware dashboard CTA (no forced redirect), split-screen `/login` with 6-digit OTP slots + resend countdown, dashboard polish; `tsc` exit 0; `next build` 20 routes. |
+| Warm editorial restyle + integrity | PASS | Full cream-paper "festival poster meets ledger" design system (`#FFFBF0` canvas, ink borders, hard offset shadows, cobalt/coral/sunflower/leaf accents, Plus Jakarta Sans + Caveat + JetBrains Mono); landing/login/buyer/mediator/admin/primitives restyled; mojibake sequences in 5 TSX files repaired; `tsc` exit 0; `next build` 20 routes; desktop + mobile E2E **5/5 each** with isolated `.next-e2e` build. |
 
 Full file inventory: [FILE_MAP.md](FILE_MAP.md). Chronological log: [CHANGELOG_AGENTS.md](CHANGELOG_AGENTS.md). Architecture/decisions: [ARCHITECTURE.md](ARCHITECTURE.md). Requirement traceability: [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
@@ -45,10 +48,17 @@ Latest real results:
 - `pytest tests/security -q`: `19 passed, 1 warning in 57.72s`.
 - `pytest apps/api/tests/test_units.py -q`: `26 passed in 7.96s` (includes S3_ENDPOINT_URL / Backblaze B2 storage resolution).
 - `npx tsc --noEmit`: exit 0, no output.
-- `npm run build` (Next.js 15.5.31): compiled successfully, 19 routes (adds `/auth/google/callback`).
-- `run_e2e.py --no-build`: `10 passed (4.6m)` — 5 tests × `desktop-chrome` (1440×900) + 5 tests × `mobile-chrome` (390×844), incl. the ₹0 auth launch flow.
+- `npm run build` (Next.js 15.5.31): compiled successfully, 20 routes (public landing at `/`); type checking passed; built HTML verified 0 mojibake sequences (`₹`, `—`, `·` render correctly).
+- `run_e2e.py --build --project=mobile-chrome --reporter=line` (isolated `.next-e2e`): **5 passed (2.9m)**.
+- `run_e2e.py --no-build --project=desktop-chrome --reporter=line`: **5 passed (1.9m)**.
+- Earlier post-unicode-repair desktop run (production `.next`, before E2E build isolation): **5 passed (1.9m)**. A concurrently running `next dev -p 3000` rewrote `.next` mid-run for mobile, which prompted the isolated E2E distDir fix.
 - Migrations on fresh embedded PG18: `001 up → 18 tables`, `002 up → OK`, `002 down → columns removed`, `002 re-up → OK`, seed 3 buyers OK, `infra/schema.sql` fresh apply → 18 tables.
 - OpenAPI export: `58 paths, 62 operations`.
+- Login host/CORS fix (2026-12-29T19:05Z): API dev CORS regex accepts loopback + private-LAN origins while production keeps exact `WEB_ORIGIN`; `API_BASE` switches loopback API host to the page hostname for same-site cookies; preview API bound `0.0.0.0:8000`. Real Chrome: `/api/auth/config` 200 on `localhost`/`127.0.0.1`/`10.115.245.19` at `:3000` and `:3100`; admin login on `http://127.0.0.1:3100` reached `/admin` with `/api/auth/me` 200.
+- `pytest -q`: **69 passed, 1 warning in 140.87s** (upstream Starlette/httpx deprecation warning only; S3 unit test isolated via `_env_file=None` from local `apps/api/.env` R2 values).
+- Landing footer giant `MIREX` wordmark added (responsive 27vw clamp, cream-on-ink, yellow Caveat "by VFinite"); Playwright at 1440×900 and 390×844 confirms `scrollWidth === innerWidth` (no overflow); `next build` 20 routes / typecheck passed.
+- Footer poster-sticker collage blended with site system: giant `MIREX` in local `@fontsource/archivo-black` 400 (~17.7 KB latin woff2) sized to align with the `max-w-6xl` content grid (desktop x=169..1271, mobile 356px) and flex-centered (720/720 desktop, 195/195 mobile). Stickers now use site palette tokens — blue triangle, coral Contact/Copyright pills, sunflower googly-eye Log in circle with ink text, leaf-green Start Free starburst, cream Pricing pill, blue How it works pill — with cream 2px die-cut borders on pills/circle; sticker labels and brand row use Plus Jakarta Sans 800; brand row mirrors the header logo (rotated badge + `MIREX` + `by VFinite` pill). Pop-in/hover/eye-glance gated by `IntersectionObserver`; reduced-motion fallback; no blur; no overflow at 1440×900/390×844.
+- New Mirex logo integrated site-wide: supplied 2048px PNG processed into trimmed `mirex-mark-{ink,cream,yellow}.png`, `mirex-wordmark-{ink,cream}.png`, `mirex-full-{ink,cream}.png` in `public/`, plus `app/icon.png` favicon (removed `icon.svg`). All brand badges/wordmarks in landing header/footer, login (desktop + mobile), BuyerHeader, mediator/admin sidebars + mobile headers, Google callback and invite join now use the new mark + wordmark; images sized with intrinsic dimensions and footer logo lazy-loaded.
 
 ---
 
@@ -96,6 +106,7 @@ Local dev/test doubles in use (guarded, never selected in production):
 9. **E2E web port 3100.** Port 3000 was occupied by an unrelated project on the build machine; `run_e2e.py`/`playwright.config.ts` default to 3100 (`E2E_WEB_PORT`) without touching other processes. Dev/prod default is still 3000.
 10. **Money in integer paise; dates in SQL `DATE`.** Avoids float rounding; `paid_at` is an IST business date (ISO `YYYY-MM-DD`). GST/rounding logic was not specified and is not invented.
 11. **No production secret fallbacks.** `Settings` fail-fast raises on insecure production config (dev secrets, OTP dev mode, insecure cookie, local storage, missing R2 or SMS config).
+12. **Isolated E2E production build.** `apps/web/next.config.ts` honours `NEXT_DIST_DIR`; `infra/dev/run_e2e.py` defaults it to `.next-e2e` (gitignored) so a developer `next dev` server can keep using `.next` on port 3000 without corrupting the E2E bundle.
 
 ---
 
@@ -137,8 +148,8 @@ Read AGENTS.md, DESIGN.md, docs/HANDOFF.md, docs/STATE.json, docs/AUDIT_REPORT.m
 
 Current state (2026-12-29): Gates 0–5 are COMPLETE and verified, plus ₹0 launch auth:
 - Backend/security: .venv\Scripts\python.exe -m pytest -q  ->  68 passed (19 security PoCs in tests/security; 11 auth-mode tests in apps/api/tests/test_auth_modes.py).
-- Frontend: apps/web uses Next 15.5.31 + React 19.2.9; npx tsc --noEmit exit 0; npm run build succeeds (19 routes).
-- E2E: .venv\Scripts\python.exe infra\dev\run_e2e.py --no-build  ->  10 passed across desktop-chrome 1440x900 and mobile-chrome 390x844 (embedded PG18 on project-local .pgdata; web on port 3100 via E2E_WEB_PORT; system Chrome via channel "chrome").
+- Frontend: apps/web uses Next 15.5.31 + React 19.2.9, warm editorial "festival poster meets ledger" theme (`#FFFBF0` canvas, ink borders, Plus Jakarta Sans + Caveat + JetBrains Mono); npx tsc --noEmit exit 0; npm run build succeeds (20 routes).
+- E2E: .venv\Scripts\python.exe infra\dev\run_e2e.py --build  ->  10 passed across desktop-chrome 1440x900 and mobile-chrome 390x844 (embedded PG18 on project-local .pgdata; web on port 3100 via E2E_WEB_PORT; system Chrome via channel "chrome"; isolated build dir .next-e2e so a running `next dev` on 3000 does not conflict).
 - Auth: Google OAuth primary + Email OTP via Hostinger SMTP; SMS OTP dormant behind AUTH_ENABLE_SMS_OTP=false (returns 503 SMS_OTP_DISABLED).
 - No known bugs. No TODO stubs. Do all installs/downloads inside the repo (venv, .cache, node_modules, .pgdata); do not install to C:.
 

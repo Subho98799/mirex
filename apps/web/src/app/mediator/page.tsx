@@ -120,7 +120,7 @@ export default function MediatorOverviewPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold tracking-tight">Pending slot requests</h2>
+            <h2 className="section-heading">Pending slot requests</h2>
             <Link href="/mediator/campaigns" className="inline-flex items-center gap-1 text-xs">
               Manage campaigns <ArrowRight size={12} strokeWidth={1.5} />
             </Link>
@@ -144,7 +144,7 @@ export default function MediatorOverviewPage() {
         <div className="space-y-4">
           <div className="hairline-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold tracking-tight">Billing snapshot</h2>
+              <h2 className="section-heading">Billing snapshot</h2>
               <ReceiptText size={15} strokeWidth={1.5} className="text-[var(--ink-muted)]" />
             </div>
             {summary ? (
@@ -175,22 +175,32 @@ export default function MediatorOverviewPage() {
           </div>
 
           <div className="hairline-card p-4">
-            <h2 className="text-sm font-semibold tracking-tight">Workflow shortcuts</h2>
+            <h2 className="section-heading">Workflow shortcuts</h2>
             <div className="mt-3 grid gap-2">
               {[
-                { href: "/mediator/campaigns", label: "Campaigns & slot approvals", icon: Megaphone },
-                { href: "/mediator/queue", label: "Proof verification queue", icon: ListChecks },
-                { href: "/mediator/followups", label: "Due-Today WhatsApp follow-ups", icon: MessageCircle },
-                { href: "/mediator/import", label: "Sheet-to-portal payout import", icon: FileSpreadsheet },
-                { href: "/mediator/exports", label: "Seller CSV exports", icon: ArrowRight },
+                { href: "/mediator/campaigns", label: "Campaigns & slot approvals", icon: Megaphone, color: "#4285f4" },
+                { href: "/mediator/queue", label: "Proof verification queue", icon: ListChecks, color: "#ea4335" },
+                { href: "/mediator/followups", label: "Due-Today WhatsApp follow-ups", icon: MessageCircle, color: "#34a853" },
+                { href: "/mediator/import", label: "Sheet-to-portal payout import", icon: FileSpreadsheet, color: "#fbbc05" },
+                { href: "/mediator/exports", label: "Seller CSV exports", icon: ArrowRight, color: "#111111" },
               ].map((l) => {
                 const Icon = l.icon;
                 return (
-                  <Link key={l.href} href={l.href} className="flex items-center justify-between rounded border border-[var(--hairline)] px-3 py-2 text-xs text-[var(--ink-secondary)] no-underline hover:border-[var(--hairline-strong)] hover:text-[var(--ink)]">
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className="group flex items-center justify-between gap-2 rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-[var(--ink)] no-underline shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5 hover:bg-[var(--canvas-soft)] hover:no-underline"
+                  >
                     <span className="flex items-center gap-2">
-                      <Icon size={14} strokeWidth={1.5} /> {l.label}
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-[var(--ink)]"
+                        style={{ background: l.color, color: l.color === "#fbbc05" || l.color === "#34a853" ? "#ffffff" : "#ffffff" }}
+                      >
+                        <Icon size={12} strokeWidth={2.2} />
+                      </span>
+                      {l.label}
                     </span>
-                    <ArrowRight size={12} strokeWidth={1.5} />
+                    <ArrowRight size={13} strokeWidth={2.2} className="text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 );
               })}

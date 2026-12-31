@@ -109,7 +109,7 @@ export default function AdminOverviewPage() {
 
           <section className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold tracking-tight">Recent audit activity</h2>
+              <h2 className="section-heading">Recent audit activity</h2>
               <Link href="/admin/alerts" className="inline-flex items-center gap-1 text-xs">
                 Open audit log viewer <ArrowRight size={12} strokeWidth={1.5} />
               </Link>

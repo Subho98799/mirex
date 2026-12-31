@@ -73,11 +73,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="MIREX E2E orchestrator")
     parser.add_argument("--project", default=None, help="Playwright project (desktop-chrome or mobile-chrome)")
     parser.add_argument("--build", action="store_true", help="force a fresh Next.js production build")
-    parser.add_argument("--no-build", action="store_true", help="fail if apps/web/.next is missing instead of building")
+    parser.add_argument("--no-build", action="store_true", help="fail if the E2E Next.js build is missing instead of building")
     parser.add_argument("--ui", action="store_true", help="open Playwright UI mode")
     args, extra = parser.parse_known_args()
 
     web_port = int(os.environ.get("E2E_WEB_PORT", "3100"))
+    # Keep the production bundle isolated from a developer `next dev` server
+    # on the same machine, which otherwise rewrites apps/web/.next.
+    web_dist_dir = os.environ.get("E2E_NEXT_DIST_DIR", ".next-e2e")
     for port in (8000, web_port):
         if not _port_free(port):
             print(f"Port {port} is already in use. Stop the process using it and retry.", file=sys.stderr)
@@ -110,6 +113,7 @@ def main() -> int:
             "API_PUBLIC_URL": "http://localhost:8000",
             "WEB_ORIGIN": f"http://localhost:{web_port}",
             "NEXT_PUBLIC_API_URL": "http://localhost:8000",
+            "NEXT_DIST_DIR": web_dist_dir,
             "JWT_SECRET": "e2e-jwt-secret-long-enough-for-local-testing-1234567890",
             "OTP_PEPPER": "e2e-otp-pepper-long-enough",
             "SEED_MEDIATOR_PASSWORD": "Mediator#12345",
@@ -152,10 +156,11 @@ def main() -> int:
 
     try:
         # 2. Build web if needed
-        build_id = WEB_DIR / ".next" / "BUILD_ID"
+        build_dir = WEB_DIR / web_dist_dir
+        build_id = build_dir / "BUILD_ID"
         if args.build or not build_id.exists():
             if args.no_build:
-                print("apps/web/.next is missing. Run `npm run build` in apps/web first.", file=sys.stderr)
+                print(f"apps/web/{web_dist_dir} is missing. Run the E2E harness without --no-build first.", file=sys.stderr)
                 return 2
             print("[e2e] building Next.js production bundle…")
             if os.name == "nt":
@@ -166,7 +171,7 @@ def main() -> int:
             if res.returncode != 0:
                 print("[e2e] Next.js build failed", file=sys.stderr)
                 return res.returncode
-            build_id = WEB_DIR / ".next" / "BUILD_ID"
+            build_id = build_dir / "BUILD_ID"
 
         # 3. Start API
         env = os.environ.copy()

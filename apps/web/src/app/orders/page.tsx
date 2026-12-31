@@ -126,12 +126,13 @@ export default function OrdersPage() {
   return (
     <div className="min-h-screen bg-[var(--canvas)]">
       <BuyerHeader />
-      <main className="mx-auto w-full max-w-5xl px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="page-title">Order ledger</h1>
-            <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
-              Every deal you requested, with proof status and off-platform refund settlement.
+      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="sticker rotate-[-2deg] !bg-[var(--green)] !text-white">Order ledger</span>
+            <h1 className="mt-4 page-title">Every deal, every proof, in one place.</h1>
+            <p className="mt-2 text-[14px] font-medium leading-6 text-[var(--ink-secondary)]">
+              Track proof status and off-platform refund settlements for every deal you requested.
             </p>
           </div>
           <CsvAction path="/api/buyer/orders/export.csv" filename="mirex-buyer-orders.csv" label="Export CSV" testId="buyer-export-csv" />

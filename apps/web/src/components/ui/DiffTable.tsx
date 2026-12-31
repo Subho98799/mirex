@@ -69,11 +69,11 @@ export default function DiffTable({
       ) : null}
 
       {!loading && rows.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {STATUS_ORDER.filter((s) => counts[s]).map((s) => (
-            <span key={s} className="inline-flex items-center gap-1.5 rounded border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1">
-              <StatusPill status={s} />
-              <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">{counts[s]}</span>
+            <span key={s} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2 py-1 shadow-[2px_2px_0_var(--ink)]">
+              <StatusPill status={s} dot={false} />
+              <span className="font-mono text-xs font-bold tabular-nums text-[var(--ink-secondary)]">{counts[s]}</span>
             </span>
           ))}
         </div>
@@ -82,9 +82,9 @@ export default function DiffTable({
       <div className="hairline-card overflow-x-auto">
         <table className="tabular-nums" aria-label="Import diff preview">
           <thead>
-            <tr className="border-b border-[var(--hairline)] bg-[var(--canvas)]/60">
+            <tr className="border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)]">
               {["#", "Order ID", "Paid date", "Amount", "UPI ref", "Status", "Conflict / reason", "Action"].map((h, i) => (
-                <th key={h} scope="col" className={`whitespace-nowrap px-3 py-2 text-left text-2xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] ${i === 3 ? "text-right" : ""}`}>
+                <th key={h} scope="col" className={`whitespace-nowrap px-3.5 py-3 text-left text-2xs font-extrabold uppercase tracking-[0.09em] text-[var(--ink-secondary)] ${i === 3 ? "text-right" : ""}`}>
                   {h}
                 </th>
               ))}
@@ -93,9 +93,9 @@ export default function DiffTable({
           <tbody>
             {loading
               ? Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="h-11 border-b border-[var(--hairline)] last:border-b-0">
+                  <tr key={i} className="h-12 border-b border-[var(--ink)]/10 last:border-b-0">
                     {Array.from({ length: 8 }).map((__, ci) => (
-                      <td key={ci} className="px-3 py-2">
+                      <td key={ci} className="px-3.5 py-2.5">
                         <div className="skeleton" style={{ width: `${45 + ((i * 13 + ci * 19) % 45)}%` }} />
                       </td>
                     ))}
@@ -105,46 +105,46 @@ export default function DiffTable({
                   const canForce = row.match_status === "amount_mismatch" && !applied;
                   const checked = selectedForceIds.has(row.id) || row.force_override;
                   return (
-                    <tr key={row.id || row.row_index} className="h-11 border-b border-[var(--hairline)] last:border-b-0">
-                      <td className="px-3 py-2 font-mono text-xs tabular-nums text-[var(--ink-muted)]">{row.row_index}</td>
-                      <td className="max-w-[220px] px-3 py-2">
-                        <div className="truncate font-mono text-xs tabular-nums text-[var(--ink)]" title={row.raw_order_id || ""}>
+                    <tr key={row.id || row.row_index} className="h-12 border-b border-[var(--ink)]/10 last:border-b-0 hover:bg-[#fffdf5]">
+                      <td className="px-3.5 py-2.5 font-mono text-xs font-semibold tabular-nums text-[var(--ink-muted)]">{row.row_index}</td>
+                      <td className="max-w-[220px] px-3.5 py-2.5">
+                        <div className="truncate font-mono text-xs font-semibold tabular-nums text-[var(--ink)]" title={row.raw_order_id || ""}>
                           {row.raw_order_id || "—"}
                         </div>
                         {row.normalized_order_id && row.normalized_order_id !== row.raw_order_id ? (
                           <div className="truncate font-mono text-2xs tabular-nums text-[var(--ink-muted)]">→ {row.normalized_order_id}</div>
                         ) : null}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 font-mono text-xs tabular-nums text-[var(--ink-secondary)]">{row.parsed_paid_date || "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-xs tabular-nums">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs font-semibold tabular-nums text-[var(--ink-secondary)]">{row.parsed_paid_date || "—"}</td>
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-xs font-semibold tabular-nums">
                         {row.parsed_amount_paise !== null && row.parsed_amount_paise !== undefined ? formatPaise(row.parsed_amount_paise) : "—"}
                         {row.match_status === "amount_mismatch" && row.expected_amount_paise !== undefined ? (
-                          <div className="text-2xs text-[var(--ink-muted)]">expected {formatPaise(row.expected_amount_paise)}</div>
+                          <div className="text-2xs font-medium text-[var(--ink-muted)]">expected {formatPaise(row.expected_amount_paise)}</div>
                         ) : null}
                       </td>
-                      <td className="max-w-[160px] truncate px-3 py-2 font-mono text-xs tabular-nums text-[var(--ink-secondary)]" title={row.parsed_upi_ref || ""}>
+                      <td className="max-w-[160px] truncate px-3.5 py-2.5 font-mono text-xs tabular-nums text-[var(--ink-secondary)]" title={row.parsed_upi_ref || ""}>
                         {row.parsed_upi_ref || "—"}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3.5 py-2.5">
                         <StatusPill status={row.match_status} />
                       </td>
-                      <td className="max-w-[280px] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+                      <td className="max-w-[280px] px-3.5 py-2.5 text-xs font-medium text-[var(--ink-secondary)]">
                         <span className="line-clamp-2" title={row.conflict_reason || ""}>
                           {row.conflict_reason || (row.match_status === "matched" ? "Ready to mark PAID" : "—")}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-xs">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold">
                         {applied ? (
                           row.applied_order_id ? (
                             <span className="inline-flex items-center gap-1 text-[var(--status-paid)]">
-                              <CheckCircle2 size={13} strokeWidth={1.5} /> Applied
+                              <CheckCircle2 size={13} strokeWidth={2.2} /> Applied
                             </span>
                           ) : (
                             <span className="text-[var(--ink-muted)]">Skipped</span>
                           )
                         ) : row.match_status === "matched" ? (
                           <span className="inline-flex items-center gap-1 text-[var(--status-paid)]">
-                            <CheckCircle2 size={13} strokeWidth={1.5} /> Will apply
+                            <CheckCircle2 size={13} strokeWidth={2.2} /> Will apply
                           </span>
                         ) : canForce ? (
                           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[var(--status-pending)]">
@@ -165,7 +165,7 @@ export default function DiffTable({
                 })}
             {!loading && rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
+                <td colSpan={8} className="px-4 py-12 text-center text-sm font-semibold text-[var(--ink-muted)]">
                   Run a dry-run to inspect the diff before applying anything.
                 </td>
               </tr>

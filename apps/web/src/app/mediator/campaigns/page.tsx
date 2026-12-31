@@ -321,7 +321,7 @@ export default function MediatorCampaignsPage() {
 
       <section className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Slot requests</h2>
+          <h2 className="section-heading">Slot requests</h2>
           <span className="text-xs text-[var(--ink-muted)]">Approve reserves one slot atomically; reject releases nothing.</span>
         </div>
         <LedgerTable
@@ -341,7 +341,7 @@ export default function MediatorCampaignsPage() {
 
       <section className="mt-6">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Campaigns</h2>
+          <h2 className="section-heading">Campaigns</h2>
           <span className="text-xs text-[var(--ink-muted)]">Total {data?.campaigns.length || 0}</span>
         </div>
         <LedgerTable

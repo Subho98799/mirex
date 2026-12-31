@@ -109,10 +109,10 @@ export default function LedgerTable<T>({
   return (
     <div className="hairline-card overflow-hidden">
       {(searchable || toolbar) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-4 py-3">
           {searchable ? (
             <label className="relative flex min-w-[180px] flex-1 items-center sm:max-w-xs">
-              <Search size={14} strokeWidth={1.5} className="pointer-events-none absolute left-2.5 text-[var(--ink-muted)]" />
+              <Search size={14} strokeWidth={2} className="pointer-events-none absolute left-3 text-[var(--ink-muted)]" />
               <span className="sr-only">{searchPlaceholder}</span>
               <input
                 ref={searchRef}
@@ -121,7 +121,7 @@ export default function LedgerTable<T>({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-8 w-full border-[var(--hairline)] bg-[var(--canvas)] pl-8 pr-2 text-[13px]"
+                className="h-9 min-h-0 w-full rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-[13px] shadow-[2px_2px_0_var(--ink)]"
               />
             </label>
           ) : (
@@ -134,7 +134,7 @@ export default function LedgerTable<T>({
       {error ? (
         <div className="p-3">
           <div className="error-banner" role="alert">
-            <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+            <AlertCircle size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         </div>
@@ -143,7 +143,7 @@ export default function LedgerTable<T>({
       <div className="overflow-x-auto">
         <table aria-label={ariaLabel} className="tabular-nums">
           <thead>
-            <tr className="border-b border-[var(--hairline)] bg-[var(--canvas)]/60">
+            <tr className="border-b-[1.5px] border-[var(--ink)] bg-[var(--surface)]">
               {columns.map((col) => {
                 const sortable = Boolean(col.sortValue);
                 const active = sortKey === col.key;
@@ -151,21 +151,21 @@ export default function LedgerTable<T>({
                   <th
                     key={col.key}
                     scope="col"
-                    className={`whitespace-nowrap px-3 py-2 text-2xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)] ${col.align === "right" ? "text-right" : "text-left"} ${col.headerClassName || ""}`}
+                    className={`whitespace-nowrap px-4 py-3 text-2xs font-extrabold uppercase tracking-[0.09em] text-[var(--ink-secondary)] ${col.align === "right" ? "text-right" : "text-left"} ${col.headerClassName || ""}`}
                   >
                     {sortable ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(col.key)}
-                        className="inline-flex items-center gap-1 uppercase tracking-[0.08em] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        className="inline-flex items-center gap-1 uppercase tracking-[0.09em] text-[var(--ink-secondary)] hover:text-[var(--blue-deep)]"
                         aria-label={`Sort by ${col.header}`}
                       >
                         {col.header}
                         {active ? (
                           sortDir === "asc" ? (
-                            <ArrowUp size={12} strokeWidth={1.5} />
+                            <ArrowUp size={12} strokeWidth={2.2} />
                           ) : (
-                            <ArrowDown size={12} strokeWidth={1.5} />
+                            <ArrowDown size={12} strokeWidth={2.2} />
                           )
                         ) : null}
                       </button>
@@ -180,9 +180,9 @@ export default function LedgerTable<T>({
           <tbody>
             {loading ? (
               Array.from({ length: skeletonRows }).map((_, i) => (
-                <tr key={`sk-${i}`} className="border-b border-[var(--hairline)] last:border-b-0" style={{ height: rowHeight }}>
+                <tr key={`sk-${i}`} className="border-b border-[var(--ink)]/10 last:border-b-0" style={{ height: rowHeight }}>
                   {columns.map((col, ci) => (
-                    <td key={col.key} className="px-3 py-2">
+                    <td key={col.key} className="px-4 py-2.5">
                       <div className="skeleton" style={{ width: `${55 + ((i * 17 + ci * 23) % 35)}%` }} />
                     </td>
                   ))}
@@ -190,11 +190,13 @@ export default function LedgerTable<T>({
               ))
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={colCount} className="px-4 py-10 text-center">
-                  <div className="mx-auto flex max-w-sm flex-col items-center gap-1.5">
-                    <Inbox size={20} strokeWidth={1.5} className="text-[var(--ink-muted)]" />
-                    <div className="text-sm font-medium text-[var(--ink-secondary)]">{query ? "No rows match this filter" : emptyTitle}</div>
-                    {emptyHint ? <div className="text-xs text-[var(--ink-muted)]">{query ? "Clear the filter to see all rows." : emptyHint}</div> : null}
+                <td colSpan={colCount} className="px-4 py-14 text-center">
+                  <div className="mx-auto flex max-w-sm flex-col items-center gap-2.5">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-[var(--ink)] bg-[var(--yellow)] text-[var(--ink)] shadow-[2px_2px_0_var(--ink)]">
+                      <Inbox size={20} strokeWidth={2} />
+                    </span>
+                    <div className="text-[15px] font-extrabold text-[var(--ink)]">{query ? "No rows match this filter" : emptyTitle}</div>
+                    {emptyHint ? <div className="text-xs font-medium leading-5 text-[var(--ink-muted)]">{query ? "Clear the filter to see all rows." : emptyHint}</div> : null}
                   </div>
                 </td>
               </tr>
@@ -205,8 +207,8 @@ export default function LedgerTable<T>({
                 return (
                   <tr
                     key={key}
-                    className={`border-b border-[var(--hairline)] last:border-b-0 ${onRowClick ? "cursor-pointer hover:bg-[var(--elevated)]" : ""}`}
-                    style={{ height: rowHeight, background: selected ? "var(--elevated)" : undefined }}
+                    className={`border-b border-[var(--ink)]/10 transition-colors last:border-b-0 ${onRowClick ? "cursor-pointer hover:bg-[#fff8e6] focus-visible:bg-[#fff8e6]" : "hover:bg-[#fffdf5]"}`}
+                    style={{ height: rowHeight, background: selected ? "#e8f1fe" : undefined }}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     onKeyDown={
                       onRowClick
@@ -224,7 +226,7 @@ export default function LedgerTable<T>({
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`whitespace-nowrap px-3 py-2 align-middle text-[13px] text-[var(--ink)] ${col.align === "right" ? "text-right" : "text-left"} ${col.className || ""}`}
+                        className={`whitespace-nowrap px-4 py-3 align-middle text-[13px] text-[var(--ink)] ${col.align === "right" ? "text-right" : "text-left"} ${col.className || ""}`}
                       >
                         {col.render(row)}
                       </td>
@@ -237,8 +239,8 @@ export default function LedgerTable<T>({
         </table>
       </div>
       {!loading && filtered.length > 0 ? (
-        <div className="border-t border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-2xs text-[var(--ink-muted)]">
-          <span className="tabular-nums">{filtered.length}</span> {filtered.length === 1 ? "row" : "rows"}
+        <div className="border-t-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-4 py-2 text-2xs font-semibold text-[var(--ink-muted)]">
+          <span className="font-mono tabular-nums text-[var(--ink-secondary)]">{filtered.length}</span> {filtered.length === 1 ? "row" : "rows"}
           {query ? ` of ${rows.length}` : ""}
         </div>
       ) : null}

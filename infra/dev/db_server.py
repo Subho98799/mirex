@@ -70,7 +70,7 @@ def main() -> None:
             from infra.seed.seed_demo import seed
 
             with connect(uri) as conn:
-                seed(conn, reset=True)
+                seed(conn, reset=True, extras=True)
 
     print(f"MIREX embedded Postgres ready: {uri}")
     print(f"DSN written to: {dsn_file}")

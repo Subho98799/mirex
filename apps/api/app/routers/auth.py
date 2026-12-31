@@ -27,7 +27,7 @@ from ..security import (
     verify_otp,
     verify_password,
 )
-from ..services.email_service import EmailDeliveryError, get_email_otp_sender
+from ..services.email_service import EmailDeliveryError, email_otp_dev_mode, get_email_otp_sender
 from ..services.google_oauth import (
     OAUTH_STATE_COOKIE,
     GoogleAuthError,
@@ -358,7 +358,7 @@ def request_buyer_email_otp(body: EmailOtpRequestBody, request: Request, conn: p
         "channel": "email",
         "expires_in_seconds": settings.otp_ttl_minutes * 60,
     }
-    if settings.otp_dev_mode and not settings.is_production:
+    if email_otp_dev_mode():
         payload["dev_otp"] = code
     return payload
 

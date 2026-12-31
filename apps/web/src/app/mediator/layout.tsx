@@ -13,7 +13,6 @@ import {
   Megaphone,
   MessageCircle,
   ReceiptText,
-  ShieldCheck,
 } from "lucide-react";
 import type { BillingSummary, Principal } from "@contracts/types";
 import { ApiError, authApi, errorMessage, mediatorApi } from "@/lib/api";
@@ -111,17 +110,17 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
   if (loading && !me) {
     return (
       <div className="flex min-h-screen bg-[var(--canvas)]">
-        <div className="hidden w-[220px] border-r border-[var(--hairline)] bg-[var(--surface)] p-4 lg:block">
-          <div className="skeleton h-6 w-24" />
+        <div className="hidden w-[236px] border-r-[2px] border-[var(--ink)] bg-[var(--ink)] p-4 lg:block">
+          <div className="skeleton h-8 w-28" style={{ background: "rgba(255,255,255,0.14)" }} />
           <div className="mt-8 space-y-3">
             {Array.from({ length: 7 }).map((_, i) => (
-              <div key={i} className="skeleton h-8 w-full" />
+              <div key={i} className="skeleton h-9 w-full" style={{ background: "rgba(255,255,255,0.12)" }} />
             ))}
           </div>
         </div>
         <div className="flex-1 p-6">
-          <div className="skeleton h-7 w-56" />
-          <div className="mt-4 skeleton h-24 w-full" />
+          <div className="skeleton h-8 w-64" />
+          <div className="mt-4 skeleton h-28 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -145,19 +144,20 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
   return (
     <MediatorContext.Provider value={ctx}>
       <div className="min-h-screen bg-[var(--canvas)]">
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r border-[var(--hairline)] bg-[var(--surface)] lg:flex">
-          <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-[var(--hairline)] px-4">
-            <span className="flex h-6 w-6 items-center justify-center rounded border border-[var(--accent)] text-[var(--accent)]">
-              <ShieldCheck size={13} strokeWidth={1.5} />
-            </span>
-            <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-tight">MIREX</div>
-              <div className="text-2xs uppercase tracking-[0.14em] text-[var(--ink-muted)]">Mediator Desk</div>
-            </div>
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-[236px] flex-col border-r-[2px] border-[var(--ink)] bg-[var(--ink)] text-[#fffbf0] lg:flex">
+          <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
+                <span className="flex h-9 w-9 rotate-[-3deg] items-center justify-center rounded-xl bg-[var(--yellow)] shadow-[2px_2px_0_var(--blue)]">
+                  <img src="/mirex-mark-ink.png" alt="" width={128} height={139} className="h-[22px] w-auto" aria-hidden="true" />
+                </span>
+                <div className="leading-tight">
+                  <img src="/mirex-wordmark-cream.png" alt="MIREX" width={480} height={111} className="block h-[15px] w-auto" />
+                  <div className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--yellow)]">Mediator Desk</div>
+                </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-            <div className="px-2 pb-1.5 text-2xs font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Workspace</div>
-            <nav className="space-y-0.5" aria-label="Mediator navigation">
+          <div className="rainbow-bar mx-4 rounded-full" />
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+            <div className="px-2 pb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/40">Workspace</div>
+            <nav className="space-y-1.5" aria-label="Mediator navigation">
               {NAV.map((item) => {
                 const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                 const Icon = item.icon;
@@ -165,16 +165,17 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="relative flex items-center gap-2.5 rounded px-2.5 py-2 text-[13px] no-underline transition-colors"
+                    className="relative flex items-center gap-2.5 rounded-full px-3 py-2.5 text-[13px] font-bold no-underline transition-all hover:no-underline"
                     style={{
-                      color: active ? "var(--ink)" : "var(--ink-secondary)",
-                      background: active ? "var(--elevated)" : "transparent",
+                      color: active ? "var(--ink)" : "rgba(255,251,240,0.78)",
+                      background: active ? "var(--yellow)" : "transparent",
+                      border: active ? "1.5px solid var(--ink)" : "1.5px solid transparent",
+                      boxShadow: active ? "2px 2px 0 var(--blue)" : undefined,
                     }}
                     aria-current={active ? "page" : undefined}
                     data-testid={`nav-${item.href.split("/").pop() || "overview"}`}
                   >
-                    {active ? <span className="absolute inset-y-1.5 left-0 w-[2px] rounded bg-[var(--accent)]" aria-hidden="true" /> : null}
-                    <Icon size={15} strokeWidth={1.5} className={active ? "text-[var(--accent)]" : "text-[var(--ink-muted)]"} />
+                    <Icon size={16} strokeWidth={2} style={{ color: active ? "var(--ink)" : "rgba(255,251,240,0.65)" }} />
                     {item.label}
                   </Link>
                 );
@@ -182,26 +183,26 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="shrink-0 border-t border-[var(--hairline)] p-3">
-            <div className="rounded border border-[var(--hairline)] bg-[var(--canvas)] p-3">
+          <div className="shrink-0 border-t border-white/15 p-3">
+            <div className="rounded-2xl border-[1.5px] border-[var(--ink)] bg-[var(--yellow)] p-3.5 text-[var(--ink)] shadow-[4px_4px_0_var(--blue)]">
               <div className="flex items-center justify-between gap-2">
-                <span className="eyebrow">Unbilled completed deals</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)]">Unbilled completed deals</span>
+                <span className="h-2 w-2 rounded-full border border-[var(--ink)] bg-[var(--red)]" aria-hidden="true" />
               </div>
               <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-semibold leading-7 tabular-nums text-[var(--accent)]" data-testid="unbilled-counter">
+                <span className="font-mono text-[30px] font-semibold leading-8 tabular-nums text-[var(--ink)]" data-testid="unbilled-counter">
                   {unbilledCount === null ? "—" : unbilledCount}
                 </span>
-                <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]" data-testid="unbilled-estimate">
+                <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ink-secondary)]" data-testid="unbilled-estimate">
                   {unbilledAmount}
                 </span>
               </div>
-              <div className="mt-1 text-2xs text-[var(--ink-muted)]">
+              <div className="mt-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
                 {summary ? `At ${formatPaise(summary.rate_paise_per_deal)} / verified deal` : "Billing restricted for this role"}
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="mt-2.5 flex items-center justify-between gap-2">
                 {summary ? <StatusPill status={lockState} tone={lockTone(lockState)} /> : null}
-                <Link href="/mediator/billing" className="text-2xs text-[var(--accent-secondary)]">
+                <Link href="/mediator/billing" className="text-2xs font-extrabold text-[var(--ink)] underline decoration-2 underline-offset-2">
                   Billing →
                 </Link>
               </div>
@@ -209,42 +210,51 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="lg:pl-[220px]">
-          <header className="sticky top-0 z-30 border-b border-[var(--hairline)] bg-[var(--surface)]">
-            <div className="flex h-[52px] items-center justify-between gap-3 px-4">
-              <div className="flex min-w-0 items-center gap-2 lg:hidden">
-                <span className="flex h-6 w-6 items-center justify-center rounded border border-[var(--accent)] text-[var(--accent)]">
-                  <ShieldCheck size={13} strokeWidth={1.5} />
+        <div className="lg:pl-[236px]">
+          <header className="sticky top-0 z-30 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas)]">
+            <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+                <span className="flex h-8 w-8 rotate-[-3deg] items-center justify-center rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--ink)]">
+                  <img src="/mirex-mark-yellow.png" alt="" width={128} height={139} className="h-[19px] w-auto" aria-hidden="true" />
                 </span>
-                <span className="text-sm font-semibold tracking-tight">MIREX</span>
+                <img src="/mirex-wordmark-ink.png" alt="MIREX" width={480} height={111} className="h-[14px] w-auto" />
               </div>
-              <div className="hidden min-w-0 lg:block">
-                <span className="truncate text-sm font-medium text-[var(--ink)]">{me.display_name || "Mediator"}</span>
-                <span className="ml-2 text-2xs uppercase tracking-[0.1em] text-[var(--ink-muted)]">{me.user_role}</span>
+              <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+                <span className="truncate text-[14px] font-extrabold tracking-[-0.02em] text-[var(--ink)]">{me.display_name || "Mediator"}</span>
+                <span className="rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+                  {me.user_role}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 rounded border border-[var(--hairline)] bg-[var(--canvas)] px-2 py-1 lg:hidden" title="Unbilled completed deals">
-                  <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--accent)]" data-testid="unbilled-counter-mobile">
+                <div
+                  className="flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--yellow)] px-2.5 py-1 shadow-[2px_2px_0_var(--ink)] lg:hidden"
+                  title="Unbilled completed deals"
+                >
+                  <span className="font-mono text-[13px] font-bold tabular-nums text-[var(--ink)]" data-testid="unbilled-counter-mobile">
                     {unbilledCount === null ? "—" : unbilledCount}
                   </span>
-                  <span className="font-mono text-2xs tabular-nums text-[var(--ink-muted)]">{unbilledAmount}</span>
+                  <span className="font-mono text-2xs font-semibold tabular-nums text-[var(--ink-secondary)]">{unbilledAmount}</span>
                 </div>
                 {summary ? <StatusPill status={lockState} tone={lockTone(lockState)} label={STATUS_LABELS[lockState] || lockState} /> : null}
                 <button type="button" className="btn btn-sm btn-ghost" onClick={logout} aria-label="Sign out">
-                  <LogOut size={13} strokeWidth={1.5} />
+                  <LogOut size={13} strokeWidth={2} />
                   <span className="hidden sm:inline">Sign out</span>
                 </button>
               </div>
             </div>
-            <nav className="flex gap-1 overflow-x-auto border-t border-[var(--hairline)] px-3 py-1.5 lg:hidden" aria-label="Mediator navigation mobile">
+            <nav className="flex gap-1.5 overflow-x-auto border-t-[1.5px] border-[var(--ink)] px-4 py-2 lg:hidden" aria-label="Mediator navigation mobile">
               {NAV.map((item) => {
                 const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="whitespace-nowrap rounded px-2.5 py-1.5 text-xs no-underline"
-                    style={{ color: active ? "var(--ink)" : "var(--ink-secondary)", background: active ? "var(--elevated)" : "transparent" }}
+                    className="whitespace-nowrap rounded-full border-[1.5px] px-3 py-1.5 text-xs font-bold no-underline transition-colors hover:no-underline"
+                    style={{
+                      color: active ? "#ffffff" : "var(--ink-secondary)",
+                      background: active ? "var(--blue-deep)" : "var(--surface)",
+                      borderColor: active ? "var(--ink)" : "rgba(17,17,17,0.25)",
+                    }}
                     aria-current={active ? "page" : undefined}
                   >
                     {item.label}
@@ -252,20 +262,21 @@ export default function MediatorLayout({ children }: { children: ReactNode }) {
                 );
               })}
             </nav>
+            <div className="rainbow-bar" />
           </header>
 
           {summary && lockState !== "none" ? (
             <div
-              className={lockState === "grace_warning" ? "info-banner mx-4 mt-3" : "error-banner mx-4 mt-3"}
+              className={lockState === "grace_warning" ? "info-banner mx-4 mt-4 sm:mx-6" : "error-banner mx-4 mt-4 sm:mx-6"}
               role="status"
               data-testid="lock-banner"
             >
-              <AlertTriangle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+              <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
               <span>{LOCK_COPY[lockState]}</span>
             </div>
           ) : null}
 
-          <main className="mx-auto w-full max-w-[1200px] px-4 py-5">{children}</main>
+          <main className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
         </div>
       </div>
     </MediatorContext.Provider>

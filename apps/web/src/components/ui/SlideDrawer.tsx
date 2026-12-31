@@ -21,22 +21,36 @@ export default function SlideDrawer({
   width?: number;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const timer = window.setTimeout(() => panelRef.current?.focus(), 0);
+    // Focus once on open: first input/textarea/select inside the drawer, else the panel.
+    // This effect must not depend on `onClose` because inline callbacks change every
+    // render and would steal focus back to the panel on each keystroke.
+    const timer = window.setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const active = document.activeElement;
+      if (active && active !== panel && panel.contains(active)) return;
+      const firstField = panel.querySelector<HTMLElement>(
+        "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), select:not([disabled])",
+      );
+      (firstField ?? panel).focus();
+    }, 0);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
       window.clearTimeout(timer);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -45,7 +59,7 @@ export default function SlideDrawer({
       <button
         type="button"
         aria-label="Close drawer"
-        className="absolute inset-0 cursor-default bg-black/65"
+        className="absolute inset-0 cursor-default bg-[rgba(17,17,17,0.55)]"
         onClick={onClose}
         tabIndex={-1}
       />
@@ -55,20 +69,20 @@ export default function SlideDrawer({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative flex h-full max-w-full flex-col border-l border-[var(--hairline-strong)] bg-[var(--elevated)] shadow-2xl outline-none"
+        className="relative flex h-full max-w-full flex-col border-l-[2px] border-[var(--ink)] bg-[var(--canvas)] shadow-[-8px_0_0_rgba(17,17,17,0.25)] outline-none"
         style={{ width }}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-[var(--ink)]">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">{subtitle}</p> : null}
+            <h2 className="truncate text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)]">{title}</h2>
+            {subtitle ? <p className="mt-1 text-xs font-medium text-[var(--ink-secondary)]">{subtitle}</p> : null}
           </div>
-          <button type="button" className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Close">
-            <X size={16} strokeWidth={1.5} />
+          <button type="button" className="btn btn-icon btn-ghost shrink-0" onClick={onClose} aria-label="Close">
+            <X size={17} strokeWidth={2.2} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer ? <div className="border-t border-[var(--hairline)] bg-[var(--surface)] px-5 py-3">{footer}</div> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        {footer ? <div className="border-t-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-5 py-4">{footer}</div> : null}
       </div>
     </div>
   );

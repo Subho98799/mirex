@@ -12,6 +12,16 @@ import LedgerTable, { type LedgerColumn } from "@/components/ui/LedgerTable";
 import MetricStrip from "@/components/ui/MetricStrip";
 import StatusPill from "@/components/ui/StatusPill";
 
+const DEMO_CSV_TEXT = `order_id,paid_date,amount,upi_ref
+AMZ-1002,2026-12-20,1500.00,UTR-DEMO-1002
+FLK-2003,2026-12-20,1200.00,UTR-DEMO-2003
+FLK-2001,2026-12-20,1500.00,UTR-DEMO-2001
+NYK-3005,2026-12-20,1100.00,UTR-DEMO-3005
+AMZ-9999,2026-12-20,500.00,UTR-DEMO-9999
+AMZ-1002,2026-12-20,1500.00,UTR-DEMO-DUP
+AMZ-7777,2099-01-01,500.00,UTR-DEMO-FUTURE
+"=HYPERLINK(""http://evil.example"")",2026-12-20,500.00,=CMD()`;
+
 export default function MediatorImportPage() {
   const { summary, refresh } = useMediator();
   const hardLocked = summary?.lock_state === "hard_locked";
@@ -174,7 +184,7 @@ export default function MediatorImportPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileSpreadsheet size={15} strokeWidth={1.5} className="text-[var(--accent)]" />
-            <h2 className="text-sm font-semibold tracking-tight">Step 1 · Upload or paste payout sheet</h2>
+            <h2 className="section-heading">Step 1 · Upload or paste payout sheet</h2>
           </div>
           <div className="flex gap-1" role="group" aria-label="Import source">
             <button type="button" className={`btn btn-sm ${mode === "file" ? "btn-primary" : "btn-ghost"}`} onClick={() => setMode("file")} aria-pressed={mode === "file"} data-testid="import-mode-file">
@@ -190,13 +200,13 @@ export default function MediatorImportPage() {
           {mode === "file" ? (
             <div>
               <label htmlFor="import-file" className="eyebrow mb-1.5 block">
-                Payout sheet file (.csv, .tsv, .txt — UTF-8, up to 1 MB / 2000 rows)
+                Payout sheet file (.csv, .tsv, .xlsx — UTF-8, up to 1 MB / 2000 rows)
               </label>
               <input
                 id="import-file"
                 data-testid="import-file-input"
                 type="file"
-                accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+                accept=".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
                 className="w-full file:mr-3 file:rounded file:border-0 file:bg-[var(--elevated)] file:px-3 file:py-1.5 file:text-xs file:text-[var(--ink)]"
               />
@@ -212,9 +222,12 @@ export default function MediatorImportPage() {
                 rows={5}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
-                placeholder={"order_id,paid_date,amount,upi_ref\nAMZ-1002,2026-12-28,1500.00,UTR-1002"}
+                placeholder={"order_id,paid_date,amount,upi_ref\nAMZ-1002,2026-12-20,1500.00,UTR-DEMO-1002"}
                 className="w-full resize-y font-mono text-xs tabular-nums"
               />
+              <button type="button" className="btn btn-sm mt-2" onClick={() => setPasteText(DEMO_CSV_TEXT)} data-testid="import-fill-demo">
+                Fill demo rows
+              </button>
             </div>
           )}
           <div>
@@ -243,6 +256,18 @@ export default function MediatorImportPage() {
           <span className="font-mono text-[var(--ink-secondary)]">amount</span> (INR) or <span className="font-mono text-[var(--ink-secondary)]">amount_paise</span>, and{" "}
           <span className="font-mono text-[var(--ink-secondary)]">upi_ref</span>. Rows are matched on (mediator, normalized order ID) and compared against the expected refund amount.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded border border-[var(--hairline)] bg-[var(--canvas)] px-3 py-2 text-xs" data-testid="import-demo-files">
+          <span className="font-semibold text-[var(--ink-secondary)]">Try a demo sheet:</span>
+          <a href="/demo-payout-sheet.csv" download className="btn btn-sm" data-testid="import-demo-csv">
+            Demo CSV
+          </a>
+          <a href="/demo-payout-sheet.xlsx" download className="btn btn-sm" data-testid="import-demo-xlsx">
+            Demo XLSX
+          </a>
+          <span className="text-[var(--ink-muted)]">
+            Demo file has 2 matched rows and 6 conflicts (already paid, amount mismatch, unknown order, duplicate, future date, formula injection). Uses demo order IDs; dates are 2026-12-20.
+          </span>
+        </div>
         {runError ? (
           <div className="error-banner mt-3" role="alert">
             <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
@@ -255,7 +280,7 @@ export default function MediatorImportPage() {
         <section className="mt-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold tracking-tight">Step 2 · Diff preview</h2>
+              <h2 className="section-heading">Step 2 · Diff preview</h2>
               <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">{diff.filename}</span>
               <StatusPill status={diff.status} />
             </div>
@@ -326,7 +351,7 @@ export default function MediatorImportPage() {
 
       <section className="mt-6">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">Import history</h2>
+          <h2 className="section-heading">Import history</h2>
           <span className="text-xs text-[var(--ink-muted)]">Dry-runs are stored for audit and can be inspected before or after apply.</span>
         </div>
         <LedgerTable

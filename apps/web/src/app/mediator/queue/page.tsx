@@ -260,11 +260,11 @@ export default function MediatorQueuePage() {
                     type="button"
                     onClick={() => setSelectedId(item.id)}
                     data-testid="queue-item"
-                    className="relative block w-full border-b border-[var(--hairline)] px-3 py-2.5 text-left last:border-b-0 hover:bg-[var(--elevated)]"
-                    style={{ background: active ? "var(--elevated)" : undefined }}
+                    className="relative block w-full border-b border-[var(--ink)]/10 px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-[#fff8e6]"
+                    style={{ background: active ? "#e8f1fe" : undefined }}
                     aria-pressed={active}
                   >
-                    {active ? <span className="absolute inset-y-2 left-0 w-[2px] bg-[var(--accent)]" aria-hidden="true" /> : null}
+                    {active ? <span className="absolute inset-y-2 left-0 w-[4px] rounded-r-full bg-[var(--blue-deep)]" aria-hidden="true" /> : null}
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="truncate font-mono text-[13px] font-medium tabular-nums text-[var(--ink)]">
@@ -359,7 +359,7 @@ export default function MediatorQueuePage() {
                   </div>
                 </dl>
                 {selected.notes ? (
-                  <div className="mt-3 rounded border border-[var(--hairline)] bg-[var(--canvas)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+                  <div className="mt-3 rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--ink-secondary)]">
                     <span className="eyebrow mr-2">Private note</span>
                     {selected.notes}
                   </div>
@@ -367,20 +367,20 @@ export default function MediatorQueuePage() {
               </div>
 
               <div className="hairline-card overflow-hidden">
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
-                  <h3 className="text-sm font-semibold tracking-tight">Proofs</h3>
-                  <span className="font-mono text-2xs tabular-nums text-[var(--ink-muted)]">{selected.proofs.length} uploaded</span>
+                <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-4 py-3">
+                  <h3 className="section-heading">Proofs</h3>
+                  <span className="rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2 py-0.5 font-mono text-2xs font-semibold tabular-nums text-[var(--ink-secondary)]">{selected.proofs.length} uploaded</span>
                 </div>
                 {selected.proofs.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-xs text-[var(--ink-muted)]">No proofs uploaded for this order yet.</div>
+                  <div className="px-4 py-8 text-center text-xs font-medium text-[var(--ink-muted)]">No proofs uploaded for this order yet.</div>
                 ) : (
-                  <div className="divide-y divide-[var(--hairline)]">
+                  <div className="divide-y divide-[var(--ink)]/10">
                     {[...selected.proofs]
                       .sort((a, b) => Number(b.verified_status === "pending") - Number(a.verified_status === "pending"))
                       .map((p) => (
                         <div key={p.id} className="p-4">
                           <div className="flex flex-wrap items-start gap-4">
-                            <div className="flex h-28 w-40 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--hairline)] bg-[var(--canvas)]">
+                            <div className="flex h-28 w-40 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] shadow-[2px_2px_0_var(--ink)]">
                               {p.preview_url ? (
                                 <a href={p.preview_url} target="_blank" rel="noreferrer" className="block h-full w-full" aria-label={`Open ${STAGE_LABELS[p.stage] || p.stage} proof`}>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -447,14 +447,14 @@ export default function MediatorQueuePage() {
               </div>
 
               <div className="hairline-card overflow-hidden">
-                <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
-                  <MessageSquareWarning size={14} strokeWidth={1.5} className="text-[var(--ink-secondary)]" />
-                  <h3 className="text-sm font-semibold tracking-tight">Appeals</h3>
+                <div className="flex items-center gap-2 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] px-4 py-3">
+                  <MessageSquareWarning size={15} strokeWidth={2} className="text-[var(--red)]" />
+                  <h3 className="section-heading">Appeals</h3>
                 </div>
                 {selected.appeals.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-xs text-[var(--ink-muted)]">No appeals on this order.</div>
+                  <div className="px-4 py-6 text-center text-xs font-medium text-[var(--ink-muted)]">No appeals on this order.</div>
                 ) : (
-                  <div className="divide-y divide-[var(--hairline)]">
+                  <div className="divide-y divide-[var(--ink)]/10">
                     {selected.appeals.map((a) => {
                       const open = a.status === "open" || a.status === "under_review";
                       return (

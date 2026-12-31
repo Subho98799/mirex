@@ -138,9 +138,25 @@ class SmtpOtpSender:
                         pass
 
 
+def _smtp_configured(settings) -> bool:
+    return bool(settings.smtp_host and settings.smtp_port and settings.smtp_from and settings.smtp_pass)
+
+
+def email_otp_dev_mode() -> bool:
+    """True when the OTP is shown on screen instead of emailed (local dev only)."""
+    settings = get_settings()
+    if settings.is_production:
+        return False
+    if settings.otp_dev_mode:
+        return True
+    # Local dev/test with no SMTP password configured: fall back to on-screen OTP
+    # instead of failing, so localhost works without email credentials.
+    return not _smtp_configured(settings)
+
+
 def get_email_otp_sender() -> EmailOtpSender:
     settings = get_settings()
-    if settings.otp_dev_mode and not settings.is_production:
+    if email_otp_dev_mode():
         return DevEmailOtpSender()
     if not (settings.smtp_host and settings.smtp_port and settings.smtp_from):
         raise api_error(503, "EMAIL_OTP_NOT_CONFIGURED", "Email OTP SMTP is not configured on this server")

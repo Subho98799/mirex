@@ -348,7 +348,7 @@ export default function OrderDetailPage() {
 
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold tracking-tight">Proof rail</h2>
+            <h2 className="section-heading">Proof rail</h2>
             <span className="text-xs text-[var(--ink-muted)]">Images are compressed in your browser (WebP/JPEG, max 1280px, ≤ 3 MB) before upload.</span>
           </div>
           {uploadError ? (
@@ -386,7 +386,7 @@ export default function OrderDetailPage() {
           <form onSubmit={submitOrder} className="hairline-card mt-4 p-5" data-testid="submit-order-form">
             <div className="flex items-center gap-2">
               <ImagePlus size={15} strokeWidth={1.5} className="text-[var(--accent)]" />
-              <h2 className="text-sm font-semibold tracking-tight">Submit order details</h2>
+              <h2 className="section-heading">Submit order details</h2>
             </div>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Enter the marketplace order ID and payout details. The order moves to ORDER_SUBMITTED and your return-window clock starts from delivery.
@@ -478,7 +478,7 @@ export default function OrderDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
             <div className="flex items-center gap-2">
               <MessageSquareWarning size={15} strokeWidth={1.5} className="text-[var(--ink-secondary)]" />
-              <h2 className="text-sm font-semibold tracking-tight">Appeals</h2>
+              <h2 className="section-heading">Appeals</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {order.status === "APPEAL_OPEN" ? (

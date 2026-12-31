@@ -30,6 +30,13 @@ logger = logging.getLogger("mirex.api")
 
 settings = get_settings()
 
+_DEV_ORIGIN_REGEX = (
+    r"^https?://(?:localhost|127\.0\.0\.1|\[::1\]|"
+    r"10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+    r"192\.168\.\d{1,3}\.\d{1,3}|"
+    r"172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d{1,5})?$"
+)
+
 app = FastAPI(
     title="MIREX API",
     version="1.0.0",
@@ -41,6 +48,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.web_origins,
+    allow_origin_regex=None if settings.is_production else _DEV_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

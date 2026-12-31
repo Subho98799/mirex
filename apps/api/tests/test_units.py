@@ -250,6 +250,7 @@ def test_s3_endpoint_override_and_backblaze_b2_resolution():
 
     # R2 fallback when S3_ENDPOINT_URL is unset.
     r2 = Settings(
+        _env_file=None,
         r2_account_id="acct123",
         r2_access_key_id="r2-key",
         r2_secret_access_key="r2-secret",
@@ -262,6 +263,7 @@ def test_s3_endpoint_override_and_backblaze_b2_resolution():
 
     # Backblaze B2 endpoint, keyID, and applicationKey via S3_* vars.
     b2 = Settings(
+        _env_file=None,
         s3_endpoint_url="https://s3.us-west-004.backblazeb2.com",
         s3_access_key_id="b2-key-id",
         s3_secret_access_key="b2-app-key",
@@ -278,7 +280,7 @@ def test_s3_endpoint_override_and_backblaze_b2_resolution():
     assert b2.storage_bucket == "mirex-proofs-b2"
 
     # S3_REGION overrides derived region.
-    custom = Settings(s3_endpoint_url="https://s3.us-west-004.backblazeb2.com", s3_region="eu-central-003")
+    custom = Settings(_env_file=None, s3_endpoint_url="https://s3.us-west-004.backblazeb2.com", s3_region="eu-central-003")
     assert custom.storage_region == "eu-central-003"
 
     # The storage client is constructed with the B2 endpoint and region.

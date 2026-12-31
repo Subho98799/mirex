@@ -86,7 +86,7 @@ Route (app)                                 Size  First Load JS
 ├ ○ /admin/billing                         4.82 kB         115 kB
 ├ ○ /admin/mediators                       6.97 kB         115 kB
 ├ ○ /deals                                 5.37 kB         117 kB
-├ ○ /icon.svg                                0 B            0 B
+├ ○ /icon.png                                0 B            0 B
 ├ ƒ /join/[inviteCode]                     2.38 kB         114 kB
 ├ ○ /login                                 6.92 kB         110 kB
 ├ ○ /mediator                              3.55 kB         118 kB
@@ -145,7 +145,7 @@ Projects: `desktop-chrome` uses system Chrome (`channel: "chrome"`) at **1440×9
 ### 4.1 Repository tree
 All required paths exist. Additions (documented in `FILE_MAP.md`):
 - `apps/api/app/errors.py`, `idempotency.py`, `services/sms_service.py`, `routers/followups.py`, `scripts/export_openapi.py`, `Dockerfile`, `tests/` (unit/workflows).
-- `infra/migrations/001_init_mirex.down.sql`, `infra/schema.sql`, `infra/dev/db_server.py`, `run_e2e.py`, `Dockerfile`s, `apps/web/src/components/BuyerHeader.tsx`, `MediatorContext.tsx`, `lib/format.ts`, `hooks.ts`, `src/app/icon.svg`, `public/.gitkeep`.
+- `infra/migrations/001_init_mirex.down.sql`, `infra/schema.sql`, `infra/dev/db_server.py`, `run_e2e.py`, `Dockerfile`s, `apps/web/src/components/BuyerHeader.tsx`, `MediatorContext.tsx`, `lib/format.ts`, `hooks.ts`, `src/app/icon.png`, `public/mirex-{mark,wordmark,full}-*.png`, `public/.gitkeep`.
 - `docs/` includes all required docs + continuity files.
 - `next.config.ts` kept (required); Next was upgraded to 15.5.31 because Next 14 rejects TS config files (see §7).
 
@@ -177,12 +177,12 @@ All required paths exist. Additions (documented in `FILE_MAP.md`):
 | RBAC | `tenant_guard.MEDIATOR_PERMISSIONS` | `test_rbac_roles` (verifier/payout_ops restrictions) |
 
 ### 4.5 Frontend requirements (DESIGN.md enforced)
-- Tokens: `apps/web/src/styles/tokens.css` (`#090A0D`, `#0E1117`, `#141923`, hairlines, cyan/steel-blue accents, semantic pills, `--rail-width: 220px`, `--topbar-height: 52px`).
+- Tokens: `apps/web/src/styles/tokens.css` (warm editorial: `#FFFBF0` canvas, `#FFFFFF` surface, `#111111` ink borders/hard shadows, cobalt/coral/sunflower/leaf accents, semantic sticker pills, Plus Jakarta Sans + Caveat + JetBrains Mono, `--rail-width: 236px`, `--topbar-height: 64px`).
 - Primitives implemented: `LedgerTable.tsx` (loading skeleton matching row height, empty state, error banner, `/` search shortcut, sortable, keyboard rows), `StatusPill.tsx`, `SlideDrawer.tsx` (Escape close, focus management), `MetricStrip.tsx`, `ProofRail.tsx` (4-stage Order → Review → Day-35 No-Return → Paid, upload/re-upload), `DiffTable.tsx` (pinned formula/conflict warnings, force-override checkboxes), `CsvAction.tsx`.
 - Buyer pages: `/login`, `/join/[inviteCode]`, `/deals`, `/orders`, `/orders/[id]` with OTP, invite join, catalog + Request Slot drawer, metric strip + ledger, pricing breakdown, ProofRail, client-side compression, appeal drawer, CSV export.
-- Mediator pages: layout with 220px rail, pinned unbilled counter + lock banner; `/mediator`, `/campaigns`, `/queue` (split-pane inspector + dedup badges + review + appeal resolution + mark paid), `/followups` (bucket filters, copy, wa.me), `/import` (diff-first wizard, history), `/exports` (filters + disabled on lock), `/billing` (breakdown + invoices).
+- Mediator pages: layout with 236px rail, pinned unbilled counter + lock banner; `/mediator`, `/campaigns`, `/queue` (split-pane inspector + dedup badges + review + appeal resolution + mark paid), `/followups` (bucket filters, copy, wa.me), `/import` (diff-first wizard, history), `/exports` (filters + disabled on lock), `/billing` (breakdown + invoices).
 - Admin pages: `/admin`, `/admin/mediators` (provision, rate/grace/status editor, lock controls), `/admin/billing` (invoice generator, mark paid), `/admin/alerts` (anonymized alerts + audit viewer drawer).
-- Anti-slop checks: E2E test 4 asserts computed body background `rgb(9, 10, 13)`, `backdrop-filter` count 0, no element with radius ≥ 24px and size > 120×80. No emoji icons; `lucide-react` strokeWidth 1.5 throughout. Local fonts via `@fontsource`; tabular numerals via `.tabular` / `font-mono` + `tabular-nums`.
+- Anti-slop checks: E2E test 4 asserts computed body background `rgb(255, 251, 240)`, `backdrop-filter` count 0, no element with radius ≥ 24px and size > 120×80. No emoji icons; `lucide-react` strokeWidth 1.5 throughout. Local fonts via `@fontsource`; tabular numerals via `.tabular` / `font-mono` + `tabular-nums`.
 
 ### 4.6 Verification & audit deliverables
 - Migrations + seed on clean Postgres: verified (§2.3).

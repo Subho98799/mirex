@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { authApi, errorMessage } from "@/lib/api";
 
 export default function GoogleCallbackPage() {
@@ -42,14 +42,14 @@ export default function GoogleCallbackPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="hairline-card w-full max-w-[420px] p-6">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded border border-[var(--accent)] bg-[rgba(34,211,238,0.08)] text-[var(--accent)]">
-            <ShieldCheck size={17} strokeWidth={1.5} />
-          </span>
-          <div>
-            <div className="text-base font-semibold leading-5 tracking-tight">MIREX</div>
-            <div className="eyebrow">Google sign-in</div>
-          </div>
+        <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 rotate-[-3deg] items-center justify-center rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--blue)]">
+              <img src="/mirex-mark-yellow.png" alt="" width={128} height={139} className="h-[24px] w-auto" aria-hidden="true" />
+            </span>
+            <div>
+              <img src="/mirex-wordmark-ink.png" alt="MIREX" width={480} height={111} className="block h-[16px] w-auto" />
+              <div className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Google sign-in</div>
+            </div>
         </div>
         <div className="mt-5" data-testid="google-callback-status">
           {error ? (

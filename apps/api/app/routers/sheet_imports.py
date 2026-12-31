@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +24,7 @@ from ..services.tenant_guard import (
     mediator_permission,
     write_audit,
 )
+from ..services.xlsx_reader import xlsx_bytes_to_rows
 
 router = APIRouter(prefix="/api/mediator/imports", tags=["sheet_imports"])
 
@@ -64,10 +67,19 @@ async def import_dry_run(
             filename = getattr(upload, "filename", None) or "upload.csv"
             if len(raw) > MAX_UPLOAD_TEXT_BYTES:
                 raise api_error(413, "IMPORT_TOO_LARGE", "Import file exceeds 1 MB")
-            try:
-                text = raw.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                raise api_error(422, "INVALID_ENCODING", "CSV file must be UTF-8 encoded")
+            is_xlsx = raw.startswith(b"PK") and (filename.lower().endswith(".xlsx") or not filename.lower().endswith((".csv", ".tsv", ".txt")))
+            if is_xlsx:
+                rows = xlsx_bytes_to_rows(raw)
+                if not rows:
+                    raise api_error(422, "EMPTY_IMPORT", "No rows were provided")
+                buf = io.StringIO()
+                csv.writer(buf).writerows(rows)
+                text = buf.getvalue()
+            else:
+                try:
+                    text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    raise api_error(422, "INVALID_ENCODING", "CSV file must be UTF-8 encoded")
         else:
             text = str(form.get("text") or form.get("rows_text") or "")
     elif "application/json" in content_type:

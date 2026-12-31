@@ -2,7 +2,7 @@
   "product": "Mirex",
   "domain": "mirex.vfinite.com",
   "parent_organization": "VFinite",
-  "phase": "Gate 5 — Red-Team & Final Audit (complete) + ₹0 Launch Auth verified (Google OAuth primary + Email OTP; SMS dormant)",
+  "phase": "Gate 5 — Red-Team & Final Audit (complete) + ₹0 Launch Auth + warm editorial UI restyle verified (Google OAuth primary + Email OTP; SMS dormant)",
   "current_gate": "Gate 5",
   "gates": {
     "gate_0_contracts_continuity": {
@@ -56,9 +56,9 @@
       "status": "passed",
       "evidence": [
         "npx tsc --noEmit exit 0",
-        "next build success (18 routes)",
-        "Playwright 8 passed across desktop-chrome 1440x900 and mobile-chrome 390x844",
-        "zero console/page errors; no horizontal overflow; computed-style anti-slop checks"
+        "next build success (20 routes)",
+        "Playwright 5 + 5 passed across desktop-chrome 1440x900 and mobile-chrome 390x844",
+        "zero console/page errors; no horizontal overflow; computed-style anti-slop checks (warm paper bg rgb(255, 251, 240), no blur, no oversized bento radii)"
       ]
     },
     "gate_5_redteam_final_audit": {
@@ -80,7 +80,17 @@
         "migration 002_auth_email_oauth.sql up -> down -> re-up verified on fresh embedded PG18; schema.sql mirrored; seed OK",
         "login page: Continue with Google primary, Email OTP fallback, phone/SMS only when sms_otp_enabled=true",
         "buyers.phone_e164/whatsapp_number optional; PATCH /api/auth/buyer/profile stores WhatsApp for wa.me follow-ups",
-        "npx tsc --noEmit exit 0; npm run build 19 routes; run_e2e.py 10 passed (5 x desktop+mobile) incl. auth-launch flow"
+        "npx tsc --noEmit exit 0; npm run build 20 routes; run_e2e.py 5+5 passed (desktop + mobile) incl. auth-launch flow"
+      ]
+    },
+    "editorial_restyle_integrity": {
+      "status": "passed",
+      "evidence": [
+        "Warm editorial design system: cream paper canvas #FFFBF0, ink borders, hard offset shadows, cobalt/coral/sunflower/leaf accents, Plus Jakarta Sans + Caveat + JetBrains Mono",
+        "Redesigned landing, login, buyer deal/order/join pages, mediator/admin shells, StatusPill, MetricStrip, LedgerTable, SlideDrawer, ProofRail, DiffTable",
+        "Repaired UTF-8 double-encoding (mojibake) in 5 TSX files; built HTML verified 0 mojibake sequences",
+        "E2E build isolated to .next-e2e via NEXT_DIST_DIR so running next dev on 3000 does not corrupt production bundle",
+        "Playwright desktop-chrome 5 passed (1.9m) + mobile-chrome 5 passed (2.9m); next build 20 routes; tsc exit 0"
       ]
     }
   },
@@ -102,7 +112,13 @@
     "Exported packages/contracts/openapi.json and authored ARCHITECTURE.md, STATE_MACHINE.md, API_CONTRACT.md, AUDIT_REPORT.md",
     "Authored continuity artifacts: HANDOFF.md, STATE.json, FILE_MAP.md, CHANGELOG_AGENTS.md",
     "Implemented and verified ₹0 launch auth: Google OAuth primary, Email OTP via Hostinger SMTP, SMS OTP dormant behind flag, migration 002, login UI update, buyer WhatsApp profile, tests and E2E",
-    "Added S3-compatible storage override: optional S3_ENDPOINT_URL (defaults to Cloudflare R2 URL only when unset) plus S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY/S3_BUCKET/S3_REGION for Backblaze B2 without code changes"
+    "Added S3-compatible storage override: optional S3_ENDPOINT_URL (defaults to Cloudflare R2 URL only when unset) plus S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY/S3_BUCKET/S3_REGION for Backblaze B2 without code changes",
+    "Redesigned the web UI into the warm editorial 'festival poster meets ledger' system (cream #FFFBF0 paper, ink borders, hard offset shadows, cobalt/coral/sunflower/leaf accents, Plus Jakarta Sans + Caveat + JetBrains Mono) across landing, login, buyer, mediator, admin and shared primitives",
+    "Repaired UTF-8 double-encoding (mojibake) in 5 TSX files and isolated E2E production builds into .next-e2e via NEXT_DIST_DIR; desktop + mobile Playwright suites each pass 5/5",
+    "Fixed login API reachability across localhost/127.0.0.1/private-LAN hosts: dev CORS origin regex in main.py, hostname-aware API_BASE in api.ts, preview API bound 0.0.0.0:8000; isolated S3 unit test from local apps/api/.env via _env_file=None",
+    "Added oversized responsive MIREX footer wordmark with yellow Caveat 'by VFinite' annotation on landing page; no horizontal overflow at 1440x900 or 390x844",
+    "Blended the reference-style poster footer with the site system: giant Archivo Black MIREX aligned to the max-w-6xl content grid and flex-centered; stickers recolored to site tokens (blue/coral/sunflower/leaf/cream) with cream die-cut borders; sticker labels + brand row in Plus Jakarta Sans 800 mirroring the header logo; pop-in/hover/eye-glance gated by IntersectionObserver, reduced-motion fallback, no overflow",
+    "Integrated supplied M+MIREX logo site-wide via trimmed alpha assets (mark/wordmark/full in ink/cream/yellow), replaced old shield/Store brand icons across header/footer/login/buyer/mediator/admin/callback/join, added new icon.png favicon and removed icon.svg"
   ],
   "pending_tasks": [
     "Provision Neon PostgreSQL and apply infra/migrations/001_init_mirex.sql",
@@ -118,14 +134,21 @@
     "Run docker-compose stack in a Docker-enabled environment (not available on the build machine)"
   ],
   "known_bugs": [],
+  "recent_fixes_2026_12_31": [
+    "SlideDrawer no longer steals focus while typing in drawer forms (Reviewer name / Note for mediator)",
+    "Demo seed --extras adds pending slot requests, open appeal, and a paid invoice for local buyer/mediator/admin panels; npm run seed uses it",
+    "Sheet import accepts .xlsx and ships downloadable demo CSV/XLSX payout sheets with 'Fill demo rows'",
+    "Local email OTP falls back to on-screen dev_otp without SMTP; login page gives a 'Use code' button"
+  ],
   "deviations_and_notes": [
     "Local verification used project-local embedded PostgreSQL 18.6 (no psql/Docker on build machine); DDL is Neon-compatible and requires no extensions.",
     "Web app uses Next 15.5.31 + React 19.2.9 because next.config.ts requires Next 15+.",
-    "Playwright E2E harness defaults to web port 3100 (E2E_WEB_PORT) because port 3000 was occupied by an unrelated local project; dev/prod default remains 3000.",
+    "Playwright E2E harness defaults to web port 3100 (E2E_WEB_PORT) and build dir .next-e2e (NEXT_DIST_DIR) so a running next dev on port 3000 does not overwrite the production bundle; dev/prod default remains 3000/.next.",
     "R2Storage and WebhookOtpSender are implemented but live external services were not exercised (credentials absent); guarded LocalDevStorage and DevOtpSender are used locally and blocked in production by config guards.",
     "Sheet sync is treated as authoritative payout reconciliation and may mark any matched non-PAID order with a normalized order ID PAID; portal transition endpoint enforces the strict state machine.",
     "audit_logs.source records 'SHEET_SYNC' (uppercase) for sheet actions; CHECK allows both cases.",
-    "Orders paid_at/ordered_at/delivered_at/return_due_at are SQL DATE values (IST business dates)."
+    "Orders paid_at/ordered_at/delivered_at/return_due_at are SQL DATE values (IST business dates).",
+    "Local apps/api/.env may contain real B2/R2 credentials; unit tests that assert Settings defaults pass _env_file=None so local secrets/config do not leak into test expectations. Non-production API CORS accepts loopback + private-LAN origins via regex; production uses exact WEB_ORIGIN."
   ],
   "env_requirements": {
     "configured_locally": {
@@ -166,13 +189,17 @@
     }
   },
   "test_results": {
-    "pytest_full": "68 passed, 1 warning in 49.64s (Starlette httpx deprecation warning only)",
+    "pytest_full": "69 passed, 1 warning in 140.87s (Starlette httpx deprecation warning only)",
+    "login_cors_host_fix": "Chrome probe: /api/auth/config 200 on localhost/127.0.0.1/10.115.245.19 at ports 3000+3100; admin login on 127.0.0.1:3100 -> /admin with /api/auth/me 200; tsc exit 0; pytest 69 passed",
+    "logo_integration": "Supplied Mirex logo processed into public/mirex-mark-{ink,cream,yellow}.png (128x139), wordmark-{ink,cream}.png (480x111), full-{ink,cream}.png (600x515) + app/icon.png; rendered across landing header/footer, login desktop+mobile, BuyerHeader, mediator/admin sidebars+mobile headers, Google callback, invite join; Playwright all images loaded (naturalWidth>0), zero console errors; tsc exit 0; next build 20 routes",
+    "footer_wordmark": "Site-blended poster footer: giant Archivo Black cream MIREX aligned to max-w-6xl content grid (desktop 169..1271, mobile 356px) and flex-centered (720/720, 195/195); 7 site-palette stickers (blue triangle, coral pills, sunflower googly-eye circle, leaf starburst, cream pricing, blue how-it-works) with cream borders and Plus Jakarta Sans 800 labels; brand row mirrors header logo; pop-in + eye-glance animations; scrollWidth === innerWidth; next build 20 routes + typecheck passed",
     "pytest_security": "19 passed, 1 warning in 57.72s",
     "pytest_auth_modes": "11 passed, 1 warning in 10.06s",
     "pytest_units_latest": "26 passed in 7.96s (incl. S3_ENDPOINT_URL / Backblaze B2 storage resolution test)",
     "frontend_typecheck": "npx tsc --noEmit -> exit 0",
-    "frontend_build": "next build -> compiled successfully, 19 routes",
-    "playwright_e2e": "10 passed (4.6m): desktop-chrome 1440x900 (5) + mobile-chrome 390x844 (5)",
+    "frontend_build": "next build -> compiled successfully, 20 routes; typecheck passed; built HTML verified 0 mojibake sequences",
+    "ui_overhaul_landing": "warm editorial restyle: cream #FFFBF0 canvas, ink borders, hard offset shadows, cobalt/coral/sunflower/leaf accents, Plus Jakarta Sans + Caveat + JetBrains Mono; landing + login + dashboards + primitives redesigned; mojibake repaired; tsc exit 0; build 20 routes; E2E desktop 5/5 + mobile 5/5",
+    "playwright_e2e": "desktop-chrome 1440x900 5 passed (1.9m) + mobile-chrome 390x844 5 passed (2.9m), isolated .next-e2e build",
     "migration_rollback_seed": "001 up 18 tables | 002 up/down/re-up OK | schema.sql fresh apply 18 tables | seed 3 buyers OK",
     "openapi_export": "58 paths, 62 operations"
   },
@@ -189,6 +216,6 @@
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2026-12-29T10:00:00Z",
-  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (Lead Orchestrator executing SUBAGENT-ARCH, SUBAGENT-DATA, SUBAGENT-BE, SUBAGENT-FE, SUBAGENT-SEC, SUBAGENT-QA, SUBAGENT-OPS passes)"
+  "last_updated_utc": "2026-12-31T12:10:00Z",
+  "last_agent_harness": "Kilo Code / deepseek-v4.1-flash:free (Lead Orchestrator executing SUBAGENT-ARCH, SUBAGENT-FE, SUBAGENT-QA, SUBAGENT-OPS passes)"
 }
