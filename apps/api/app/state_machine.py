@@ -107,7 +107,9 @@ def next_status_for_proof_commit(current: str, stage: str) -> str | None:
     Raises InvalidTransition if the stage is not valid in the current state.
     """
     if stage == "order":
-        if current in {ORDER_SUBMITTED, REVIEW_SUBMITTED, RETURN_WINDOW_PENDING, FINAL_PROOF_SUBMITTED, SELLER_APPROVED}:
+        # The order screenshot is uploaded while submitting the order (SLOT_APPROVED)
+        # and may be re-uploaded after submission. Uploading it does not change status.
+        if current in {SLOT_APPROVED, ORDER_SUBMITTED, REVIEW_SUBMITTED, RETURN_WINDOW_PENDING, FINAL_PROOF_SUBMITTED, SELLER_APPROVED}:
             return None
         raise InvalidTransition(current, f"PROOF:{stage}")
     if stage == "review":
@@ -121,6 +123,10 @@ def next_status_for_proof_commit(current: str, stage: str) -> str | None:
             return FINAL_PROOF_SUBMITTED
         if current == FINAL_PROOF_SUBMITTED:
             return None  # re-upload after rejection
+        raise InvalidTransition(current, f"PROOF:{stage}")
+    if stage == "seller_feedback":
+        if current in POST_ORDER_STATES:
+            return None  # optional/extra proof; does not move the order status
         raise InvalidTransition(current, f"PROOF:{stage}")
     if stage == "appeal":
         if current == APPEAL_OPEN:

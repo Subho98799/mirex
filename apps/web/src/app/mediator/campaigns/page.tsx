@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Plus, Power } from "lucide-react";
-import type { MediatorCampaign, MediatorSlotRequest } from "@contracts/types";
+import { AlertCircle, CheckCircle2, Loader2, Plus, Power, SlidersHorizontal, Trash2 } from "lucide-react";
+import type { CustomFieldDef, MediatorCampaign, MediatorSlotRequest, ProofRequirements } from "@contracts/types";
 import { mediatorApi, errorMessage } from "@/lib/api";
 import { formatDate, formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS, rupeesToPaise } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
@@ -13,6 +13,38 @@ import StatusPill from "@/components/ui/StatusPill";
 
 const PLATFORMS = ["amazon", "flipkart", "nykaa", "blinkit", "zepto", "myntra", "other"];
 const REVIEW_TYPES = ["rating", "text", "image", "video", "exchange"];
+
+const DEFAULT_PROOF_REQUIREMENTS: ProofRequirements = {
+  order: { enabled: true, required: true },
+  review: { enabled: true, required: true },
+  final_no_return: { enabled: true, required: true },
+  seller_feedback: { enabled: true, required: false },
+};
+
+const PROOF_STAGE_ROWS: Array<[keyof ProofRequirements, string, string]> = [
+  ["order", "Order screenshot", "Mandatory while submitting the order"],
+  ["review", "Review screenshot + link", "Collected after delivery: posted review screenshot and optional review link"],
+  ["final_no_return", "Day-35 no-return screenshot", "Proof the product was kept past the return window"],
+  ["seller_feedback", "Seller feedback screenshot", "Collected after delivery: optional proof of seller feedback"],
+];
+
+const FIELD_TYPES: Array<[CustomFieldDef["field_type"], string]> = [
+  ["text", "Short text"],
+  ["textarea", "Long text"],
+  ["number", "Number"],
+  ["date", "Date"],
+  ["url", "Link (URL)"],
+  ["select", "Dropdown"],
+];
+
+interface FieldDraft {
+  key: string;
+  label: string;
+  field_type: CustomFieldDef["field_type"];
+  required: boolean;
+  placeholder: string;
+  optionsText: string;
+}
 
 export default function MediatorCampaignsPage() {
   const { summary } = useMediator();
@@ -49,6 +81,12 @@ export default function MediatorCampaignsPage() {
   const [rulesText, setRulesText] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  const [fieldsCampaign, setFieldsCampaign] = useState<MediatorCampaign | null>(null);
+  const [fieldDrafts, setFieldDrafts] = useState<FieldDraft[]>([]);
+  const [proofReq, setProofReq] = useState<ProofRequirements | null>(null);
+  const [fieldsBusy, setFieldsBusy] = useState(false);
+  const [fieldsError, setFieldsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sellerId && data?.sellers.length) setSellerId(data.sellers[0].id);
@@ -136,6 +174,70 @@ export default function MediatorCampaignsPage() {
       setCreateError(errorMessage(err));
     } finally {
       setCreateBusy(false);
+    }
+  };
+
+  const openFields = (c: MediatorCampaign) => {
+    setFieldsCampaign(c);
+    setFieldsError(null);
+    setFieldDrafts(
+      (c.custom_fields || []).map((f) => ({
+        key: f.key,
+        label: f.label,
+        field_type: f.field_type,
+        required: f.required,
+        placeholder: f.placeholder || "",
+        optionsText: (f.options || []).join(", "),
+      })),
+    );
+    setProofReq({ ...DEFAULT_PROOF_REQUIREMENTS, ...(c.proof_requirements || {}) });
+  };
+
+  const addFieldDraft = () => {
+    let n = fieldDrafts.length + 1;
+    const keys = new Set(fieldDrafts.map((f) => f.key));
+    while (keys.has(`field_${n}`)) n += 1;
+    setFieldDrafts((prev) => [...prev, { key: `field_${n}`, label: "", field_type: "text", required: false, placeholder: "", optionsText: "" }]);
+  };
+
+  const updateFieldDraft = (index: number, patch: Partial<FieldDraft>) => {
+    setFieldDrafts((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
+  };
+
+  const removeFieldDraft = (index: number) => {
+    setFieldDrafts((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const saveFields = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!fieldsCampaign || !proofReq) return;
+    const labels = fieldDrafts.map((f) => f.label.trim());
+    if (labels.some((l) => !l)) {
+      setFieldsError("Give every custom field a label, or remove it.");
+      return;
+    }
+    setFieldsBusy(true);
+    setFieldsError(null);
+    try {
+      await mediatorApi.patchCampaign(fieldsCampaign.id, {
+        proof_requirements: proofReq,
+        custom_fields: fieldDrafts.map((f) => ({
+          key: f.key,
+          label: f.label.trim(),
+          field_type: f.field_type,
+          required: f.required,
+          ...(f.placeholder.trim() ? { placeholder: f.placeholder.trim() } : {}),
+          ...(f.field_type === "select"
+            ? { options: f.optionsText.split(",").map((s) => s.trim()).filter(Boolean) }
+            : {}),
+        })),
+      });
+      setFieldsCampaign(null);
+      reload();
+    } catch (err) {
+      setFieldsError(errorMessage(err));
+    } finally {
+      setFieldsBusy(false);
     }
   };
 
@@ -260,6 +362,23 @@ export default function MediatorCampaignsPage() {
       render: (c) => <span className="font-mono text-xs tabular-nums">{c.pending_slot_requests}</span>,
     },
     { key: "active", header: "Status", sortValue: (c) => (c.is_active ? 1 : 0), render: (c) => <StatusPill status={c.is_active ? "active" : "suspended"} label={c.is_active ? "Active" : "Inactive"} /> },
+    {
+      key: "fields",
+      header: "Fields",
+      align: "right",
+      render: (c) => (
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => openFields(c)}
+          disabled={lockState === "hard_locked"}
+          data-testid="campaign-fields-button"
+        >
+          <SlidersHorizontal size={12} strokeWidth={1.5} />
+          {c.custom_fields?.length ? `Deal fields (${c.custom_fields.length})` : "Deal fields"}
+        </button>
+      ),
+    },
     {
       key: "toggle",
       header: "",
@@ -472,6 +591,199 @@ export default function MediatorCampaignsPage() {
             <textarea id="c-rules" data-testid="campaign-rules" rows={3} maxLength={4000} value={rulesText} onChange={(e) => setRulesText(e.target.value)} placeholder="Review requirements, Day-35 no-return proof, payout expectations." className="w-full resize-y" />
           </div>
         </form>
+      </SlideDrawer>
+
+      <SlideDrawer
+        open={Boolean(fieldsCampaign)}
+        onClose={() => setFieldsCampaign(null)}
+        title="Deal fields & proof steps"
+        subtitle={fieldsCampaign?.title}
+        width={560}
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button type="button" className="btn" onClick={() => setFieldsCampaign(null)}>
+              Cancel
+            </button>
+            <button type="submit" form="campaign-fields-form" className="btn btn-primary" disabled={fieldsBusy} data-testid="campaign-fields-save">
+              {fieldsBusy ? <Loader2 size={13} strokeWidth={1.5} className="animate-spin" /> : null}
+              {fieldsBusy ? "Saving…" : "Save fields"}
+            </button>
+          </div>
+        }
+      >
+        {proofReq ? (
+          <form id="campaign-fields-form" onSubmit={saveFields} className="space-y-5">
+            {fieldsError ? (
+              <div className="error-banner" role="alert">
+                <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                <span>{fieldsError}</span>
+              </div>
+            ) : null}
+            <section>
+              <h3 className="section-heading">Proof steps</h3>
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                The order screenshot is always required while submitting the order. Review/rating and seller feedback are asked after delivery. Required optional steps are marked in the proof rail.
+              </p>
+              <div className="mt-3 space-y-2">
+                {PROOF_STAGE_ROWS.map(([stage, label, hint]) => {
+                  const lockedStage = stage === "order";
+                  return (
+                    <div key={stage} className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--hairline)] px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-medium">{label}</div>
+                        <div className="text-2xs text-[var(--ink-muted)]">{hint}</div>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs">
+                        <label className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={lockedStage ? true : proofReq[stage].enabled}
+                            disabled={lockedStage}
+                            onChange={(e) =>
+                              setProofReq((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      [stage]: {
+                                        enabled: e.target.checked,
+                                        required: e.target.checked ? prev[stage].required : false,
+                                      },
+                                    }
+                                  : prev,
+                              )
+                            }
+                            data-testid={`proof-enabled-${stage}`}
+                          />
+                          Collect
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={lockedStage ? true : proofReq[stage].required}
+                            disabled={lockedStage || !proofReq[stage].enabled}
+                            onChange={(e) =>
+                              setProofReq((prev) =>
+                                prev ? { ...prev, [stage]: { ...prev[stage], required: e.target.checked } } : prev,
+                              )
+                            }
+                            data-testid={`proof-required-${stage}`}
+                          />
+                          Required
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="section-heading">Custom deal fields</h3>
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    Extra fields shown on the buyer&apos;s order form. Mark any field optional.
+                  </p>
+                </div>
+                <button type="button" className="btn btn-sm" onClick={addFieldDraft} data-testid="add-custom-field">
+                  <Plus size={12} strokeWidth={1.5} /> Add field
+                </button>
+              </div>
+              {fieldDrafts.length === 0 ? (
+                <div className="mt-3 rounded border border-dashed border-[var(--hairline)] px-3 py-4 text-center text-xs text-[var(--ink-muted)]">
+                  No custom fields yet. Buyers only see the standard order fields.
+                </div>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {fieldDrafts.map((f, idx) => (
+                    <div key={f.key} className="rounded border border-[var(--hairline)] p-3">
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <label htmlFor={`cf-label-${f.key}`} className="eyebrow mb-1 block">
+                            Field label
+                          </label>
+                          <input
+                            id={`cf-label-${f.key}`}
+                            data-testid={`custom-field-label-${idx}`}
+                            value={f.label}
+                            onChange={(e) => updateFieldDraft(idx, { label: e.target.value })}
+                            placeholder="e.g. Seller feedback link"
+                            className="w-full"
+                          />
+                        </div>
+                        <div className="w-36 shrink-0">
+                          <label htmlFor={`cf-type-${f.key}`} className="eyebrow mb-1 block">
+                            Type
+                          </label>
+                          <select
+                            id={`cf-type-${f.key}`}
+                            data-testid={`custom-field-type-${idx}`}
+                            value={f.field_type}
+                            onChange={(e) => updateFieldDraft(idx, { field_type: e.target.value as CustomFieldDef["field_type"] })}
+                            className="w-full"
+                          >
+                            {FIELD_TYPES.map(([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost mt-4 shrink-0"
+                          onClick={() => removeFieldDraft(idx)}
+                          aria-label={`Remove ${f.label || "field"}`}
+                          data-testid={`remove-custom-field-${idx}`}
+                        >
+                          <Trash2 size={12} strokeWidth={1.5} />
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-4">
+                        <label className="flex items-center gap-1.5 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={f.required}
+                            onChange={(e) => updateFieldDraft(idx, { required: e.target.checked })}
+                            data-testid={`custom-field-required-${idx}`}
+                          />
+                          Required
+                        </label>
+                        <span className="text-2xs text-[var(--ink-muted)]">{f.required ? "Buyer must fill this" : "Optional for buyer"}</span>
+                      </div>
+                      {f.field_type === "select" ? (
+                        <div className="mt-2">
+                          <label htmlFor={`cf-options-${f.key}`} className="eyebrow mb-1 block">
+                            Options (comma separated)
+                          </label>
+                          <input
+                            id={`cf-options-${f.key}`}
+                            value={f.optionsText}
+                            onChange={(e) => updateFieldDraft(idx, { optionsText: e.target.value })}
+                            placeholder="Small, Medium, Large"
+                            className="w-full"
+                          />
+                        </div>
+                      ) : (
+                        <div className="mt-2">
+                          <label htmlFor={`cf-ph-${f.key}`} className="eyebrow mb-1 block">
+                            Placeholder (optional)
+                          </label>
+                          <input
+                            id={`cf-ph-${f.key}`}
+                            value={f.placeholder}
+                            onChange={(e) => updateFieldDraft(idx, { placeholder: e.target.value })}
+                            className="w-full"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </form>
+        ) : null}
       </SlideDrawer>
     </div>
   );

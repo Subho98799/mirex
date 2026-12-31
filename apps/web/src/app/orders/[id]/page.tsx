@@ -18,8 +18,8 @@ const APPEALABLE: Order["status"][] = ["ORDER_SUBMITTED", "REVIEW_SUBMITTED", "R
 
 const NEXT_STEP_COPY: Partial<Record<Order["status"], string>> = {
   REQUESTED: "Waiting for the mediator to review and approve your slot request.",
-  SLOT_APPROVED: "Slot approved. Submit your marketplace order details below to start proof tracking.",
-  ORDER_SUBMITTED: "Order submitted. Upload your review proof (screenshot of the posted review).",
+  SLOT_APPROVED: "Slot approved. Submit your marketplace order details and the required order screenshot below.",
+  ORDER_SUBMITTED: "Order submitted. Mark it delivered when the parcel arrives, then upload review/rating and seller feedback.",
   REVIEW_SUBMITTED: "Review proof submitted. The mediator will verify it; the return-window countdown starts after approval.",
   RETURN_WINDOW_PENDING: "Keep the product until the return window closes, then upload the Day-35 no-return proof.",
   FINAL_PROOF_SUBMITTED: "Final no-return proof submitted. The mediator will verify it and approve the seller payout.",
@@ -50,12 +50,19 @@ export default function OrderDetailPage() {
   const [marketplaceOrderId, setMarketplaceOrderId] = useState("");
   const [paidAmount, setPaidAmount] = useState("");
   const [orderedAt, setOrderedAt] = useState(isoDate());
-  const [deliveredAt, setDeliveredAt] = useState(isoDate());
+  const [orderScreenshot, setOrderScreenshot] = useState<File | null>(null);
   const [upiId, setUpiId] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [reviewerName, setReviewerName] = useState("");
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [reviewLink, setReviewLink] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Mark delivered
+  const [deliveredDate, setDeliveredDate] = useState(isoDate());
+  const [markingDelivered, setMarkingDelivered] = useState(false);
+  const [deliverError, setDeliverError] = useState<string | null>(null);
 
   // Appeal drawer
   const [appealOpen, setAppealOpen] = useState(false);
@@ -113,8 +120,13 @@ export default function OrderDetailPage() {
     setUploading(true);
     setUploadError(null);
     setUploadInfo(null);
+    const linkStage = stage === "review" || stage === "seller_feedback";
     try {
-      const { compressed } = await uploadProof(order.id, stage, file, { expectedVersion: order.version });
+      const { compressed } = await uploadProof(order.id, stage, file, {
+        expectedVersion: order.version,
+        reviewUrl: linkStage ? reviewLink : undefined,
+      });
+      if (linkStage) setReviewLink("");
       setUploadInfo(
         `Uploaded ${stage.replaceAll("_", " ")} proof. Compressed ${formatBytes(compressed.originalBytes)} → ${formatBytes(compressed.compressedBytes)} (${compressed.width}×${compressed.height}, ${compressed.mimeType}).`,
       );
@@ -136,24 +148,51 @@ export default function OrderDetailPage() {
       setSubmitError("Enter the amount you paid in INR.");
       return;
     }
+    const hasOrderProof = (order.proofs || []).some((p) => p.stage === "order" && p.verified_status !== "rejected");
+    if (!hasOrderProof && !orderScreenshot) {
+      setSubmitError("Upload the order screenshot before submitting the order.");
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
+    let uploadedScreenshot = false;
     try {
+      if (!hasOrderProof && orderScreenshot) {
+        await uploadProof(order.id, "order", orderScreenshot, { expectedVersion: order.version });
+        uploadedScreenshot = true;
+        setOrderScreenshot(null);
+      }
       await buyerApi.submitOrder(order.id, {
         marketplace_order_id: marketplaceOrderId.trim(),
         paid_amount_paise: paise,
         ordered_at: orderedAt,
-        delivered_at: deliveredAt || undefined,
         upi_id: upiId.trim() || undefined,
         whatsapp_number: whatsapp.trim() || undefined,
         reviewer_name: reviewerName.trim() || undefined,
+        custom_field_values: customValues,
         expected_version: order.version,
       });
       await load();
     } catch (err) {
       setSubmitError(errorMessage(err));
+      if (uploadedScreenshot) await load();
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const markDelivered = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setMarkingDelivered(true);
+    setDeliverError(null);
+    try {
+      await buyerApi.markDelivered(order.id, deliveredDate || undefined, order.version);
+      await load();
+    } catch (err) {
+      setDeliverError(errorMessage(err));
+    } finally {
+      setMarkingDelivered(false);
     }
   };
 
@@ -222,6 +261,12 @@ export default function OrderDetailPage() {
   const canAppeal = APPEALABLE.includes(order.status) && !hasOpenAppeal;
   const netCost = Math.max(0, order.paid_amount_paise - order.expected_refund_paise);
   const appealProofs = proofs.filter((p) => p.stage === "appeal");
+  const isDelivered = order.is_delivered ?? Boolean(order.delivered_at && order.delivered_at <= isoDate());
+  const hasOrderProof = proofs.some((p) => p.stage === "order" && p.verified_status !== "rejected");
+  const nextStepCopy =
+    order.status === "ORDER_SUBMITTED" && !isDelivered
+      ? "Order submitted. Mark it delivered when the parcel arrives, then upload review/rating and seller feedback."
+      : NEXT_STEP_COPY[order.status] || "";
 
   return (
     <div className="min-h-screen bg-[var(--canvas)]">
@@ -258,7 +303,7 @@ export default function OrderDetailPage() {
               <span className="font-mono text-2xs tabular-nums text-[var(--ink-muted)]">v{order.version} · {ORDER_STATUS_LABELS[order.status] || order.status}</span>
             </div>
           </div>
-          <p className="mt-4 border-t border-[var(--hairline)] pt-3 text-[13px] text-[var(--ink-secondary)]">{NEXT_STEP_COPY[order.status] || ""}</p>
+          <p className="mt-4 border-t border-[var(--hairline)] pt-3 text-[13px] text-[var(--ink-secondary)]">{nextStepCopy}</p>
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -306,9 +351,24 @@ export default function OrderDetailPage() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-[var(--ink-muted)]">Delivered</dt>
-                <dd className="font-mono tabular-nums text-[var(--ink-secondary)]">{formatDate(order.delivered_at)}</dd>
+                <dd className="font-mono tabular-nums text-[var(--ink-secondary)]">{order.delivered_at ? formatDate(order.delivered_at) : "Not delivered yet"}</dd>
               </div>
             </dl>
+            {(order.custom_fields || []).some((f) => order.custom_field_values?.[f.key]) ? (
+              <div className="border-t border-[var(--hairline)] px-4 py-3">
+                <div className="eyebrow mb-2">Deal fields</div>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+                  {(order.custom_fields || [])
+                    .filter((f) => order.custom_field_values?.[f.key])
+                    .map((f) => (
+                      <div key={f.key} className="flex justify-between gap-3">
+                        <dt className="text-[var(--ink-muted)]">{f.label}</dt>
+                        <dd className="max-w-[60%] break-words text-right text-[var(--ink-secondary)]">{order.custom_field_values?.[f.key]}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </div>
+            ) : null}
             {order.status === "PAID" ? (
               <div className="border-t border-[var(--hairline)] bg-[var(--status-paid-bg)] px-4 py-3 text-xs text-[var(--status-paid)]" data-testid="paid-readout">
                 Refund marked <strong>PAID</strong> on <span className="font-mono tabular-nums">{formatDate(order.paid_at)}</span>
@@ -346,6 +406,43 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
+        {order.status === "ORDER_SUBMITTED" && !order.delivered_at ? (
+          <form onSubmit={markDelivered} className="hairline-card mt-4 p-5" data-testid="mark-delivered-form">
+            <h2 className="section-heading">Mark order delivered</h2>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              When the parcel arrives, confirm the delivery date. This unlocks review/rating, review link, and seller feedback.
+            </p>
+            {deliverError ? (
+              <div className="error-banner mt-3" role="alert">
+                <AlertCircle size={15} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                <span>{deliverError}</span>
+              </div>
+            ) : null}
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <div>
+                <label htmlFor="md-date" className="eyebrow mb-1.5 block">
+                  Delivered date
+                </label>
+                <input
+                  id="md-date"
+                  data-testid="mark-delivered-date"
+                  type="date"
+                  required
+                  min={order.ordered_at || undefined}
+                  max={isoDate()}
+                  value={deliveredDate}
+                  onChange={(e) => setDeliveredDate(e.target.value)}
+                  className="font-mono tabular-nums"
+                />
+              </div>
+              <button type="submit" className="btn btn-primary" disabled={markingDelivered} data-testid="mark-delivered-button">
+                {markingDelivered ? <Loader2 size={13} strokeWidth={1.5} className="animate-spin" /> : null}
+                {markingDelivered ? "Saving…" : "Mark delivered"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="section-heading">Proof rail</h2>
@@ -371,6 +468,10 @@ export default function OrderDetailPage() {
             disabled={uploading}
             paidAt={order.paid_at}
             payoutRef={order.payout_ref}
+            proofRequirements={order.proof_requirements}
+            delivered={isDelivered}
+            reviewLink={reviewLink}
+            onReviewLinkChange={setReviewLink}
           />
           <input
             ref={fileInputRef}
@@ -389,7 +490,7 @@ export default function OrderDetailPage() {
               <h2 className="section-heading">Submit order details</h2>
             </div>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Enter the marketplace order ID and payout details. The order moves to ORDER_SUBMITTED and your return-window clock starts from delivery.
+              Enter the marketplace order ID, amount, payout details, and the required order screenshot. After delivery, mark the order delivered to unlock review/rating and seller feedback.
             </p>
             {submitError ? (
               <div className="error-banner mt-3" role="alert">
@@ -447,12 +548,6 @@ export default function OrderDetailPage() {
                 <input id="so-ordered" data-testid="submit-ordered-at" type="date" required value={orderedAt} onChange={(e) => setOrderedAt(e.target.value)} className="w-full font-mono tabular-nums" />
               </div>
               <div>
-                <label htmlFor="so-delivered" className="eyebrow mb-1.5 block">
-                  Delivered date
-                </label>
-                <input id="so-delivered" data-testid="submit-delivered-at" type="date" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} className="w-full font-mono tabular-nums" />
-              </div>
-              <div>
                 <label htmlFor="so-upi" className="eyebrow mb-1.5 block">
                   UPI ID for refund
                 </label>
@@ -463,6 +558,77 @@ export default function OrderDetailPage() {
                   WhatsApp number
                 </label>
                 <input id="so-whatsapp" data-testid="submit-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+919800000001" className="w-full font-mono tabular-nums" />
+              </div>
+              {(order.custom_fields || []).map((f) => {
+                const id = `cf-${f.key}`;
+                const testId = `custom-field-${f.key}`;
+                const value = customValues[f.key] || "";
+                const onChange = (v: string) => setCustomValues((prev) => ({ ...prev, [f.key]: v }));
+                const wide = f.field_type === "textarea";
+                return (
+                  <div key={f.key} className={wide ? "sm:col-span-2 lg:col-span-3" : ""}>
+                    <label htmlFor={id} className="eyebrow mb-1.5 flex items-center gap-2">
+                      {f.label}
+                      {!f.required ? <span className="text-2xs font-normal normal-case text-[var(--ink-muted)]">Optional</span> : null}
+                    </label>
+                    {f.field_type === "textarea" ? (
+                      <textarea
+                        id={id}
+                        data-testid={testId}
+                        required={f.required}
+                        rows={2}
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        placeholder={f.placeholder || ""}
+                        className="w-full resize-y"
+                      />
+                    ) : f.field_type === "select" ? (
+                      <select id={id} data-testid={testId} required={f.required} value={value} onChange={(e) => onChange(e.target.value)} className="w-full">
+                        <option value="">{f.required ? "Select…" : "Optional"}</option>
+                        {(f.options || []).map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={id}
+                        data-testid={testId}
+                        type={f.field_type === "number" ? "number" : f.field_type === "date" ? "date" : f.field_type === "url" ? "url" : "text"}
+                        required={f.required}
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        placeholder={f.placeholder || ""}
+                        className={`w-full${f.field_type === "number" || f.field_type === "date" || f.field_type === "url" ? " font-mono tabular-nums" : ""}`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-4">
+              <label htmlFor="so-order-screenshot" className="eyebrow mb-1.5 flex items-center gap-2">
+                Order screenshot
+                <span className="text-2xs font-normal normal-case text-[var(--ink-muted)]">Required</span>
+              </label>
+              {hasOrderProof ? (
+                <div className="rounded border border-[var(--hairline)] bg-[var(--canvas-soft)] px-3 py-2 text-xs text-[var(--ink-secondary)]" data-testid="order-screenshot-uploaded">
+                  Order screenshot uploaded. You can submit the order now.
+                </div>
+              ) : (
+                <input
+                  id="so-order-screenshot"
+                  data-testid="submit-order-screenshot"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  onChange={(e) => setOrderScreenshot(e.target.files?.[0] || null)}
+                  className="w-full"
+                />
+              )}
+              <div className="mt-1 text-2xs text-[var(--ink-muted)]">
+                Upload a screenshot of your marketplace order confirmation or order details. The order cannot be submitted without it.
               </div>
             </div>
             <div className="mt-4 flex justify-end">

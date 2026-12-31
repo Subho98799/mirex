@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
     total_slots        INTEGER NOT NULL CHECK (total_slots > 0),
     remaining_slots    INTEGER NOT NULL CHECK (remaining_slots >= 0),
     rules_text         TEXT,
+    custom_fields      JSONB NOT NULL DEFAULT '[]'::jsonb,
+    proof_requirements JSONB NOT NULL DEFAULT '{}'::jsonb,
     is_active          BOOLEAN NOT NULL DEFAULT TRUE,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (remaining_slots >= 0 AND remaining_slots <= total_slots)
@@ -152,6 +154,7 @@ CREATE TABLE IF NOT EXISTS orders (
     payout_method         TEXT,
     payout_ref            TEXT,
     notes                 TEXT,
+    custom_field_values   JSONB NOT NULL DEFAULT '{}'::jsonb,
     version               INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -170,7 +173,7 @@ CREATE TABLE IF NOT EXISTS order_proofs (
     order_id            UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     mediator_id         UUID NOT NULL REFERENCES mediators(id) ON DELETE CASCADE,
     stage               TEXT NOT NULL
-                        CHECK (stage IN ('order', 'review', 'final_no_return', 'appeal')),
+                        CHECK (stage IN ('order', 'review', 'final_no_return', 'seller_feedback', 'appeal')),
     object_key          TEXT NOT NULL,
     mime_type           TEXT NOT NULL
                         CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),

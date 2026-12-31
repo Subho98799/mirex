@@ -83,6 +83,7 @@ def upload_proof(
     declared_size: int | None = None,
     declared_sha: str | None = None,
     expected_version: int | None = None,
+    review_url: str | None = None,
 ) -> dict[str, Any]:
     data = data if data is not None else tiny_png()
     sha = hashlib.sha256(data).hexdigest()
@@ -107,6 +108,8 @@ def upload_proof(
     }
     if expected_version is not None:
         body["expected_version"] = expected_version
+    if review_url is not None:
+        body["review_url"] = review_url
     headers = idem_headers()
     commit = client.post("/api/proofs/commit", json=body, headers=headers)
     return {"presign": p, "put": put, "commit": commit, "sha256": sha, "data": data}

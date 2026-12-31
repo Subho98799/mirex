@@ -181,14 +181,24 @@ test("full lifecycle: OTP login → invite join → slot → proofs → paid →
   await page.getByTestId("submit-marketplace-id").fill("AMZ-E2E-1");
   await page.getByTestId("submit-paid-amount").fill("1999");
   await page.getByTestId("submit-ordered-at").fill(isoDate(-1));
-  await page.getByTestId("submit-delivered-at").fill(isoDate(0));
   await page.getByTestId("submit-upi").fill("e2e@okaxis");
   await page.getByTestId("submit-whatsapp").fill(buyerPhone);
   await page.getByTestId("submit-reviewer").fill("E2E Buyer");
+  await page.getByTestId("submit-order-screenshot").setInputFiles({
+    name: "order.png",
+    mimeType: "image/png",
+    buffer: makePng([80, 90, 200]),
+  });
   await page.getByTestId("submit-order-button").click();
-  await expect(page.getByTestId("order-status")).toContainText("Order submitted");
+  await expect(page.getByTestId("order-status")).toContainText("Order submitted", { timeout: 30_000 });
 
-  // 5. Review proof upload -> REVIEW_SUBMITTED
+  // 4b. Review/rating stays locked until the buyer marks the order delivered.
+  await expect(page.getByTestId("upload-proof-review")).toHaveCount(0);
+  await expect(page.getByTestId("mark-delivered-form")).toBeVisible();
+  await page.getByTestId("mark-delivered-button").click();
+  await expect(page.getByTestId("upload-proof-review")).toBeVisible({ timeout: 25_000 });
+
+  // 5. Review/rating proof upload -> REVIEW_SUBMITTED
   await uploadProofViaChooser(page, "upload-proof-review", [10, 120, 200]);
   await expect(page.getByTestId("order-status")).toContainText("Review submitted", { timeout: 25_000 });
   await expect(page.getByText(/Uploaded review proof/)).toBeVisible();
@@ -199,8 +209,9 @@ test("full lifecycle: OTP login → invite join → slot → proofs → paid →
   await page.goto("/mediator/queue");
   await page.getByTestId("queue-item").filter({ hasText: "AMZ-E2E-1" }).click();
   await expect(page.getByRole("heading", { name: "AMZ-E2E-1" })).toBeVisible();
-  await page.getByTestId("proof-approve-button").click();
+  await page.getByTestId("proof-card-review").getByTestId("proof-approve-button").click();
   await expect(page.getByText(/Proof approved\./)).toBeVisible();
+  await page.getByTestId("queue-tab-all").click();
   await expect(page.getByTestId("queue-item").filter({ hasText: "AMZ-E2E-1" })).toContainText("Return window");
   await logout(page);
 
@@ -218,12 +229,13 @@ test("full lifecycle: OTP login → invite join → slot → proofs → paid →
   await staffLogin(page, "mediator", "owner@arclight.test", MEDIATOR_PASSWORD, /\/mediator$/);
   await page.goto("/mediator/queue");
   await page.getByTestId("queue-item").filter({ hasText: "AMZ-E2E-1" }).click();
-  await page.getByTestId("proof-approve-button").click();
+  await page.getByTestId("proof-card-final_no_return").getByTestId("proof-approve-button").click();
   await expect(page.getByText(/Proof approved\./)).toBeVisible();
   await expect(page.getByTestId("mark-paid-button")).toBeVisible();
   await page.getByTestId("mark-paid-button").click();
   await page.getByTestId("mark-paid-ref").fill("UTR-E2E-1");
   await page.getByTestId("mark-paid-submit").click();
+  await page.getByTestId("queue-tab-all").click();
   await expect(page.getByTestId("queue-item").filter({ hasText: "AMZ-E2E-1" })).toContainText("Paid", { timeout: 20_000 });
   await expect(unbilledCounter(page)).toHaveText("3", { timeout: 20_000 });
 
@@ -293,6 +305,7 @@ test("appeal flow + admin soft/hard lock → unlock with audit trail", async ({ 
   await page.getByTestId("mark-paid-button").click();
   await page.getByTestId("mark-paid-ref").fill("UTR-E2E-APPEAL");
   await page.getByTestId("mark-paid-submit").click();
+  await page.getByTestId("queue-tab-all").click();
   await expect(page.getByTestId("queue-item").filter({ hasText: "AMZ-1006" })).toContainText("Paid", { timeout: 20_000 });
   await expect(unbilledCounter(page)).toHaveText("3", { timeout: 20_000 });
   await logout(page);
@@ -385,9 +398,11 @@ test("follow-ups wa.me queue, import wizard, queue verification, and billing bre
   // Verification queue: pending review proof preview + approve
   await page.goto("/mediator/queue");
   await page.getByTestId("queue-item").filter({ hasText: "AMZ-1006" }).click();
-  await expect(page.getByAltText("Review proof")).toBeVisible();
-  await page.getByTestId("proof-approve-button").click();
+  const queueReviewCard = page.getByTestId("proof-card-review");
+  await expect(queueReviewCard.getByAltText("Review proof")).toBeVisible();
+  await queueReviewCard.getByTestId("proof-approve-button").click();
   await expect(page.getByText(/Proof approved\./)).toBeVisible();
+  await page.getByTestId("queue-tab-all").click();
   await expect(page.getByTestId("queue-item").filter({ hasText: "AMZ-1006" })).toContainText("Return window");
 
   // Billing breakdown reflects live unbilled counter (2 seeded + 2 sheet-applied)

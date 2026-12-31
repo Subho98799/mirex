@@ -112,10 +112,14 @@ def test_full_order_lifecycle(client, db, seeded):
     assert dec.json()["remaining_slots"] == remaining_before - 1
     assert client.get("/api/mediator/campaigns").json()["campaigns"][0]["remaining_slots"] <= remaining_before
 
-    # Buyer submits order details.
+    # Buyer uploads the mandatory order screenshot, then submits order details.
     buyer_login(client, "+919800000001")
     order = get_order(client, order_id)
     assert order["version"] == 2
+    order_proof = upload_proof(client, order_id, "order", tiny_png((1, 2, 3)))
+    assert order_proof["commit"].status_code == 201, order_proof["commit"].text
+    assert order_proof["commit"].json()["order_status"] == "SLOT_APPROVED"
+    assert order_proof["commit"].json()["order_version"] == 2
     sub = client.post(
         f"/api/orders/{order_id}/submit-order",
         json={
@@ -268,6 +272,8 @@ def test_idempotency_replay_and_key_reuse(client, db):
     client.post(f"/api/slot-requests/{sr_id}/decide", json={"decision": "approve"}, headers=idem_headers())
     buyer_login(client, "+919800000001")
     today = _today()
+    order_proof = upload_proof(client, order_id, "order")
+    assert order_proof["commit"].status_code == 201, order_proof["commit"].text
     payload = {
         "marketplace_order_id": "IDEM-5000",
         "paid_amount_paise": 199900,
@@ -473,6 +479,7 @@ def test_mediator_queue_and_anonymized_dedup(client, seeded):
     by_id = {q["id"]: q for q in queue}
     a6 = by_id[seeded["orders"]["a6"]]
     assert a6["pending_proof_count"] == 1
+    assert a6["pending_stages"] == ["review"]
     assert len(a6["proofs"]) == 1 and a6["proofs"][0]["verified_status"] == "pending"
     assert a6["proofs"][0]["preview_url"]
     a2 = by_id[seeded["orders"]["a2"]]
@@ -493,6 +500,63 @@ def test_mediator_queue_and_anonymized_dedup(client, seeded):
     b2 = by_id_b[seeded["orders"]["b2"]]
     assert b2["dedup"]["cross_mediator_collision_detected"] is True
     assert "Arclight" not in json.dumps(b2["dedup"])
+
+
+def test_deal_audit_exports_order_forms_and_reviews(client, seeded):
+    def csv_rows(resp):
+        return list(csv.DictReader(io.StringIO(resp.text)))
+
+    mediator_login(client)
+    forms = client.get("/api/mediator/exports/order-forms.csv")
+    assert forms.status_code == 200
+    assert forms.headers["content-type"].startswith("text/csv")
+    form_rows = {r["normalized_order_id"]: r for r in csv_rows(forms)}
+    assert set(form_rows) == {"AMZ-1001", "AMZ-1002", "FLK-2003", "FLK-2001", "NYK-3005", "AMZ-1006"}
+    assert "MYN-5002" not in form_rows
+    assert form_rows["AMZ-1001"]["order_screenshot_status"] == "approved"
+    assert form_rows["AMZ-1001"]["refund_paid_at"] and form_rows["AMZ-1001"]["payout_ref"] == "UTR-SEED-A1"
+    assert form_rows["NYK-3005"]["order_screenshot_status"] == "missing"
+    assert form_rows["NYK-3005"]["custom_fields_json"] == "{}"
+    assert "buyer_phone" in form_rows["AMZ-1006"] and form_rows["AMZ-1006"]["upi_id"] == "aarav@okaxis"
+
+    # Single-deal order form export (used by the deal detail panel).
+    one = client.get(f"/api/mediator/exports/order-forms.csv?order_id={seeded['orders']['a6']}")
+    assert one.status_code == 200
+    one_rows = csv_rows(one)
+    assert len(one_rows) == 1 and one_rows[0]["normalized_order_id"] == "AMZ-1006"
+
+    # Reviews sheet only includes deals whose review/rating proof is approved.
+    reviews = client.get("/api/mediator/exports/reviews.csv")
+    assert reviews.status_code == 200
+    assert [r["normalized_order_id"] for r in csv_rows(reviews)] == ["AMZ-1001"]
+
+    queue = client.get("/api/mediator/queue").json()["queue"]
+    a6 = next(q for q in queue if q["id"] == seeded["orders"]["a6"])
+    pending_review = next(p for p in a6["proofs"] if p["stage"] == "review" and p["verified_status"] == "pending")
+    approved = client.post(
+        f"/api/proofs/{pending_review['id']}/review",
+        json={"decision": "approve"},
+        headers=idem_headers(),
+    )
+    assert approved.status_code == 200, approved.text
+    reviews2 = {r["normalized_order_id"]: r for r in csv_rows(client.get("/api/mediator/exports/reviews.csv"))}
+    assert set(reviews2) == {"AMZ-1001", "AMZ-1006"}
+    assert reviews2["AMZ-1006"]["review_status"] == "approved"
+    assert reviews2["AMZ-1006"]["reviewer_name"] == "Aarav S."
+
+    # Tenant isolation: Northstar never sees Arclight order forms.
+    logout(client)
+    mediator_login(client, "owner@northstar.test")
+    b_rows = {r["normalized_order_id"] for r in csv_rows(client.get("/api/mediator/exports/order-forms.csv"))}
+    assert b_rows == {"AMZ-1002", "MYN-5002"}
+    assert csv_rows(client.get(f"/api/mediator/exports/order-forms.csv?order_id={seeded['orders']['a1']}")) == []
+    assert csv_rows(client.get("/api/mediator/exports/reviews.csv")) == []
+
+    # Buyers cannot call mediator exports.
+    logout(client)
+    buyer_login(client, "+919800000001")
+    assert client.get("/api/mediator/exports/order-forms.csv").status_code == 403
+    assert client.get("/api/mediator/exports/reviews.csv").status_code == 403
 
 
 def test_billing_invoice_immutability_locks_and_unlock(client, db, seeded):

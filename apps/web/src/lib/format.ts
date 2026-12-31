@@ -120,9 +120,10 @@ export const REVIEW_TYPE_LABELS: Record<string, string> = {
 };
 
 export const STAGE_LABELS: Record<string, string> = {
-  order: "Order",
+  order: "Order screenshot",
   review: "Review",
   final_no_return: "Day-35 No-Return",
+  seller_feedback: "Seller feedback",
   appeal: "Appeal",
 };
 

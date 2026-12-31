@@ -14,7 +14,9 @@ from ..db import get_db
 from ..errors import api_error, not_found
 from ..idempotency import require_version_or_idempotency, run_idempotent
 from ..security import Principal
+from ..services.campaign_config import normalize_proof_requirements
 from ..services.dedup_service import proof_dedup_flags
+from ..services.followup_service import today_ist
 from ..services.tenant_guard import (
     assert_mediator_unlocked,
     mediator_permission,
@@ -41,7 +43,7 @@ from .orders import _order_snapshot, _proof_public, get_mediator_order_detail
 
 router = APIRouter(prefix="/api", tags=["proofs"])
 
-PROOF_STAGES = ("order", "review", "final_no_return", "appeal")
+PROOF_STAGES = ("order", "review", "final_no_return", "seller_feedback", "appeal")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -78,6 +80,30 @@ def _validate_stage_mime_size(stage: str, mime_type: str, size_bytes: int) -> No
         raise api_error(413, "FILE_TOO_LARGE", f"Proof must be between 1 and {get_settings().proof_max_bytes} bytes")
 
 
+def _assert_delivered_for_stage(order: dict[str, Any], stage: str) -> None:
+    """Review/rating and seller feedback are collected only after delivery."""
+    if stage not in ("review", "seller_feedback"):
+        return
+    delivered_at = order.get("delivered_at")
+    if delivered_at is None or delivered_at > today_ist():
+        raise api_error(
+            409,
+            "ORDER_NOT_DELIVERED",
+            "Mark the order as delivered before uploading review/rating or seller feedback.",
+        )
+
+
+def _assert_stage_enabled(conn: psycopg.Connection, campaign_id: Any, stage: str) -> None:
+    """Block uploads for proof stages the mediator has switched off for this campaign."""
+    if stage == "appeal":
+        return
+    row = conn.execute("SELECT proof_requirements FROM campaigns WHERE id = %s", (campaign_id,)).fetchone()
+    req = normalize_proof_requirements(row["proof_requirements"] if row else None)
+    cfg = req.get(stage)
+    if cfg is not None and not cfg["enabled"]:
+        raise api_error(409, "PROOF_STAGE_DISABLED", f"Proof stage {stage!r} is disabled for this campaign")
+
+
 @router.post("/proofs/presign")
 def presign_proof(
     body: PresignBody,
@@ -92,10 +118,12 @@ def presign_proof(
     ).fetchone()
     if not order:
         raise not_found("Order")
+    _assert_stage_enabled(conn, order["campaign_id"], body.stage)
     try:
         next_status_for_proof_commit(order["status"], body.stage)
     except InvalidTransition as exc:
         raise api_error(409, "INVALID_STATE", str(exc), current_status=order["status"])
+    _assert_delivered_for_stage(dict(order), body.stage)
     if body.stage == "appeal":
         open_appeal = conn.execute(
             "SELECT 1 FROM appeals WHERE order_id = %s AND buyer_id = %s AND status IN ('open', 'under_review')",
@@ -201,10 +229,12 @@ def commit_proof(
             raise not_found("Order")
         if body.expected_version is not None and int(order["version"]) != body.expected_version:
             raise api_error(409, "VERSION_CONFLICT", "Order was updated by another request; reload and retry", current_version=order["version"])
+        _assert_stage_enabled(conn, order["campaign_id"], body.stage)
         try:
             new_status = next_status_for_proof_commit(order["status"], body.stage)
         except InvalidTransition as exc:
             raise api_error(409, "INVALID_STATE", str(exc), current_status=order["status"])
+        _assert_delivered_for_stage(dict(order), body.stage)
         if body.stage == "appeal":
             open_appeal = conn.execute(
                 "SELECT 1 FROM appeals WHERE order_id = %s AND buyer_id = %s AND status IN ('open', 'under_review')",
@@ -389,6 +419,21 @@ def review_proof(
     return run_idempotent(conn, principal, request, f"POST /api/proofs/{proof_id}/review", body.model_dump(mode="json"), action)
 
 
+_STAGE_ORDER = ("order", "review", "final_no_return", "seller_feedback", "appeal")
+
+
+def _pending_stages(proofs: list[dict[str, Any]], has_open_appeal: bool) -> list[str]:
+    """Distinct proof stages waiting for mediator review, in workflow order.
+
+    Appeal-stage proofs only count while the deal has an open appeal; once the appeal
+    is resolved the proof stays as history and leaves the action queue.
+    """
+    stages = {str(p["stage"]) for p in proofs if p.get("verified_status") == "pending"}
+    if not has_open_appeal:
+        stages.discard("appeal")
+    return sorted(stages, key=lambda s: (_STAGE_ORDER.index(s) if s in _STAGE_ORDER else len(_STAGE_ORDER), s))
+
+
 @router.get("/mediator/queue")
 def mediator_queue(
     limit: int = 60,
@@ -411,6 +456,8 @@ def mediator_queue(
     for r in ids:
         detail = get_mediator_order_detail(conn, principal.mediator_id, r["id"])
         detail["pending_proof_count"] = int(r["pending_count"] or 0)
+        has_open_appeal = any(a.get("status") in ("open", "under_review") for a in (detail.get("appeals") or []))
+        detail["pending_stages"] = _pending_stages(detail.get("proofs") or [], has_open_appeal)
         items.append(detail)
     return {"queue": items}
 

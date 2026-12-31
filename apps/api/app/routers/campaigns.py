@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
+from psycopg.types.json import Jsonb
 
 from ..db import get_db
 from ..errors import api_error, not_found
 from ..idempotency import run_idempotent
 from ..security import Principal
+from ..services.campaign_config import normalize_proof_requirements, validate_custom_fields
 from ..services.tenant_guard import (
     assert_mediator_unlocked,
     mediator_permission,
@@ -38,12 +40,16 @@ class CampaignCreate(BaseModel):
     total_slots: int = Field(ge=1, le=100000)
     remaining_slots: int | None = Field(default=None, ge=0)
     rules_text: str | None = Field(default=None, max_length=4000)
+    custom_fields: list[dict[str, Any]] | None = None
+    proof_requirements: dict[str, Any] | None = None
     is_active: bool = True
 
 
 class CampaignPatch(BaseModel):
     is_active: bool | None = None
     rules_text: str | None = Field(default=None, max_length=4000)
+    custom_fields: list[dict[str, Any]] | None = None
+    proof_requirements: dict[str, Any] | None = None
 
 
 class SlotRequestBody(BaseModel):
@@ -70,6 +76,8 @@ def _campaign_snapshot(c: dict) -> dict:
         "return_window_days": c["return_window_days"],
         "total_slots": c["total_slots"],
         "remaining_slots": c["remaining_slots"],
+        "custom_fields": c.get("custom_fields") or [],
+        "proof_requirements": normalize_proof_requirements(c.get("proof_requirements")),
         "is_active": c["is_active"],
     }
 
@@ -83,7 +91,8 @@ def buyer_campaign_catalog(
         """
         SELECT c.id, c.mediator_id, m.name AS mediator_name, m.slug AS mediator_slug,
                c.title, c.platform, c.review_type, c.mrp_paise, c.user_less_paise, c.refund_paise,
-               c.return_window_days, c.total_slots, c.remaining_slots, c.rules_text, c.is_active, c.created_at
+               c.return_window_days, c.total_slots, c.remaining_slots, c.rules_text,
+               c.custom_fields, c.proof_requirements, c.is_active, c.created_at
         FROM campaigns c
         JOIN mediators m ON m.id = c.mediator_id
         WHERE c.is_active = TRUE
@@ -137,6 +146,11 @@ def create_campaign(
     remaining = body.total_slots if body.remaining_slots is None else body.remaining_slots
     if remaining > body.total_slots:
         raise api_error(422, "INVALID_SLOTS", "remaining_slots cannot exceed total_slots")
+    try:
+        custom_fields = validate_custom_fields(body.custom_fields)
+    except ValueError as exc:
+        raise api_error(422, "INVALID_CUSTOM_FIELDS", str(exc))
+    proof_requirements = normalize_proof_requirements(body.proof_requirements)
 
     def action():
         seller = conn.execute(
@@ -149,8 +163,9 @@ def create_campaign(
             """
             INSERT INTO campaigns
                 (mediator_id, seller_id, title, platform, review_type, mrp_paise, user_less_paise,
-                 refund_paise, return_window_days, total_slots, remaining_slots, rules_text, is_active)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 refund_paise, return_window_days, total_slots, remaining_slots, rules_text,
+                 custom_fields, proof_requirements, is_active)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING *
             """,
             (
@@ -166,6 +181,8 @@ def create_campaign(
                 body.total_slots,
                 remaining,
                 (body.rules_text or "").strip() or None,
+                Jsonb(custom_fields),
+                Jsonb(proof_requirements),
                 body.is_active,
             ),
         ).fetchone()
@@ -194,6 +211,15 @@ def patch_campaign(
     conn: psycopg.Connection = Depends(get_db),
 ):
     assert_mediator_unlocked(conn, principal.mediator_id, scope="hard")
+    custom_fields = None
+    if "custom_fields" in body.model_fields_set and body.custom_fields is not None:
+        try:
+            custom_fields = validate_custom_fields(body.custom_fields)
+        except ValueError as exc:
+            raise api_error(422, "INVALID_CUSTOM_FIELDS", str(exc))
+    proof_requirements = None
+    if "proof_requirements" in body.model_fields_set and body.proof_requirements is not None:
+        proof_requirements = normalize_proof_requirements(body.proof_requirements)
 
     def action():
         before = conn.execute(
@@ -204,9 +230,11 @@ def patch_campaign(
             raise not_found("Campaign")
         new_active = before["is_active"] if body.is_active is None else body.is_active
         new_rules = before["rules_text"] if body.rules_text is None else (body.rules_text.strip() or None)
+        new_custom = before["custom_fields"] if custom_fields is None else custom_fields
+        new_proof = before["proof_requirements"] if proof_requirements is None else proof_requirements
         after = conn.execute(
-            "UPDATE campaigns SET is_active = %s, rules_text = %s WHERE id = %s RETURNING *",
-            (new_active, new_rules, campaign_id),
+            "UPDATE campaigns SET is_active = %s, rules_text = %s, custom_fields = %s, proof_requirements = %s WHERE id = %s RETURNING *",
+            (new_active, new_rules, Jsonb(new_custom or []), Jsonb(new_proof or {}), campaign_id),
         ).fetchone()
         write_audit(
             conn,

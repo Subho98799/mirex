@@ -11,6 +11,7 @@ import type {
   BuyerCampaign,
   BuyerOrdersResponse,
   CollisionAlert,
+  CustomFieldDef,
   DedupFlags,
   FollowupItem,
   InvitePreview,
@@ -20,6 +21,7 @@ import type {
   OrderStatus,
   Principal,
   Proof,
+  ProofRequirements,
   ProofStage,
   SheetImport,
   SheetImportRow,
@@ -200,9 +202,15 @@ export const buyerApi = {
       upi_id?: string;
       whatsapp_number?: string;
       reviewer_name?: string;
+      custom_field_values?: Record<string, string>;
       expected_version?: number;
     },
   ) => post<{ order: Order; dedup: DedupFlags }>(`/api/orders/${orderId}/submit-order`, payload),
+  markDelivered: (orderId: string, deliveredAt?: string, expectedVersion?: number) =>
+    post<{ order: Order }>(`/api/orders/${orderId}/mark-delivered`, {
+      delivered_at: deliveredAt || undefined,
+      expected_version: expectedVersion,
+    }),
   presignProof: (payload: { order_id: string; stage: ProofStage; mime_type: string; size_bytes: number }) =>
     post<{ object_key: string; mime_type: string; max_bytes: number; upload_url: string; method: string; headers: Record<string, string>; expires_in: number }>("/api/proofs/presign", payload),
   commitProof: (
@@ -213,6 +221,7 @@ export const buyerApi = {
       mime_type: string;
       size_bytes: number;
       sha256_hex: string;
+      review_url?: string;
       expected_version?: number;
     },
   ) => post<{ proof: Proof; dedup: DedupFlags; order_status: OrderStatus; order_version: number }>("/api/proofs/commit", payload),
@@ -228,7 +237,7 @@ async function sha256Hex(blob: Blob): Promise<string> {
     .join("");
 }
 
-export async function uploadProof(orderId: string, stage: ProofStage, file: File, opts: { expectedVersion?: number } = {}): Promise<{ commit: Awaited<ReturnType<typeof buyerApi.commitProof>>; compressed: CompressedImage }> {
+export async function uploadProof(orderId: string, stage: ProofStage, file: File, opts: { expectedVersion?: number; reviewUrl?: string } = {}): Promise<{ commit: Awaited<ReturnType<typeof buyerApi.commitProof>>; compressed: CompressedImage }> {
   const compressed = await compressImage(file);
   const presign = await buyerApi.presignProof({
     order_id: orderId,
@@ -264,6 +273,7 @@ export async function uploadProof(orderId: string, stage: ProofStage, file: File
     mime_type: compressed.mimeType,
     size_bytes: compressed.blob.size,
     sha256_hex,
+    review_url: opts.reviewUrl?.trim() || undefined,
     expected_version: opts.expectedVersion,
   });
   return { commit, compressed };
@@ -293,9 +303,18 @@ export const mediatorApi = {
     return_window_days: number;
     total_slots: number;
     rules_text?: string;
+    custom_fields?: CustomFieldDef[];
+    proof_requirements?: ProofRequirements;
   }) => post<{ campaign: MediatorCampaign }>("/api/mediator/campaigns", payload),
-  patchCampaign: (campaignId: string, payload: { is_active?: boolean; rules_text?: string }) =>
-    patch<{ campaign: MediatorCampaign }>(`/api/mediator/campaigns/${campaignId}`, payload),
+  patchCampaign: (
+    campaignId: string,
+    payload: {
+      is_active?: boolean;
+      rules_text?: string;
+      custom_fields?: CustomFieldDef[];
+      proof_requirements?: ProofRequirements;
+    },
+  ) => patch<{ campaign: MediatorCampaign }>(`/api/mediator/campaigns/${campaignId}`, payload),
   slotRequests: (status?: string) => get<{ slot_requests: MediatorSlotRequest[] }>(`/api/mediator/slot-requests${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   decideSlot: (slotRequestId: string, decision: "approve" | "reject", note?: string) =>
     post<{ slot_request: SlotRequest; order: Order; remaining_slots: number }>(`/api/slot-requests/${slotRequestId}/decide`, { decision, note: note || undefined }),

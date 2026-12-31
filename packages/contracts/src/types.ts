@@ -14,7 +14,21 @@ export type OrderStatus =
   | "REJECTED"
   | "CANCELLED";
 
-export type ProofStage = "order" | "review" | "final_no_return" | "appeal";
+export type ProofStage = "order" | "review" | "final_no_return" | "seller_feedback" | "appeal";
+export interface ProofRequirement {
+  enabled: boolean;
+  required: boolean;
+}
+export type ProofRequirements = Record<"order" | "review" | "final_no_return" | "seller_feedback", ProofRequirement>;
+export type CustomFieldType = "text" | "textarea" | "number" | "date" | "url" | "select";
+export interface CustomFieldDef {
+  key: string;
+  label: string;
+  field_type: CustomFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
 export type ProofVerifiedStatus = "pending" | "approved" | "rejected";
 export type LockState = "none" | "grace_warning" | "soft_locked" | "hard_locked";
 export type MatchStatus =
@@ -106,6 +120,8 @@ export interface Campaign {
   total_slots: number;
   remaining_slots: number;
   rules_text: string | null;
+  custom_fields?: CustomFieldDef[];
+  proof_requirements?: ProofRequirements;
   is_active: boolean;
   created_at: string;
 }
@@ -167,9 +183,13 @@ export interface Order {
   expected_refund_paise: number;
   ordered_at: string | null;
   delivered_at: string | null;
+  is_delivered?: boolean;
   return_due_at: string | null;
   upi_id: string | null;
   whatsapp_number: string | null;
+  custom_field_values?: Record<string, string> | null;
+  custom_fields?: CustomFieldDef[];
+  proof_requirements?: ProofRequirements;
   status: OrderStatus;
   paid_at: string | null;
   payout_method: string | null;
@@ -179,6 +199,7 @@ export interface Order {
   created_at: string;
   updated_at?: string;
   pending_proof_count?: number;
+  pending_stages?: ProofStage[];
   dedup?: DedupFlags;
   proofs?: Proof[];
   appeals?: Appeal[];
@@ -205,6 +226,7 @@ export interface Proof {
   sha256_hex: string;
   verified_status: ProofVerifiedStatus;
   reviewer_note: string | null;
+  review_url?: string | null;
   uploaded_at: string;
   preview_url: string | null;
   object_key?: string;

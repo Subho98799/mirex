@@ -80,7 +80,7 @@ Live docs when running: `http://localhost:8000/api/docs`.
 | GET | `/api/storage/local/{object_key}` | signed URL (dev/test only) | Inline preview; safe headers. |
 | POST | `/api/proofs/commit` | buyer (own order) | `{order_id, stage, object_key, mime_type, size_bytes, sha256_hex, review_url?, expected_version?}`. Requires version or idempotency. Verifies key prefix ownership, stored size, magic bytes, full SHA-256; inserts proof + status advance + audit → `201 {proof, dedup, order_status, order_version}`. |
 | POST | `/api/proofs/{proof_id}/review` | `proofs.review` (owner/verifier), hard-lock | `{decision:"approve"|"reject", reviewer_note?, expected_version?}`. Requires version or idempotency; advances status per `STATE_MACHINE.md`. |
-| GET | `/api/mediator/queue?limit=` | mediator | Recent own orders (pending proofs prioritized) with proofs/preview URLs, appeals, `pending_proof_count`, aggregated `dedup`. |
+| GET | `/api/mediator/queue?limit=` | mediator | Recent own orders (pending proofs prioritized) with proofs/preview URLs, appeals, `pending_proof_count`, `pending_stages` (distinct stages waiting for review in workflow order; appeal-stage proofs only count while an appeal is open), aggregated `dedup`. |
 | GET | `/api/mediator/proofs/{proof_id}/url` | mediator (own) | Fresh signed preview URL. |
 
 ### 2.7 Appeals (`routers/appeals.py`)
@@ -104,6 +104,8 @@ Live docs when running: `http://localhost:8000/api/docs`.
 | --- | --- | --- | --- |
 | GET | `/api/buyer/orders/export.csv` | buyer | Streaming CSV of the buyer's own orders; all cells sanitized. |
 | GET | `/api/mediator/exports/seller.csv` | `exports.read`, **soft-lock** | Streaming CSV scoped to own mediator; filters `seller_id`, `campaign_id`, `status`, `date_from`, `date_to` (ordered date). All cells sanitized. |
+| GET | `/api/mediator/exports/order-forms.csv` | `exports.read`, **soft-lock** | Order-form sheet: one row per deal with a submitted order form (`marketplace_order_id` not null), scoped to own mediator; filters `seller_id`, `campaign_id`, `status`, `order_id`, `date_from`, `date_to`. Columns include order fields, `custom_fields_json`, `order_screenshot_status` (latest order-stage proof status or `missing`), deal status and refund/payout fields. All cells sanitized. |
+| GET | `/api/mediator/exports/reviews.csv` | `exports.read`, **soft-lock** | Completed review/rating sheet: one row per deal with an approved `review`-stage proof, scoped to own mediator; same filters as order-forms. Columns include `review_url`, `review_status` (`approved`), `review_submitted_at`, delivery date, expected refund, deal status, refund paid date/payout fields. All cells sanitized. |
 | GET | `/api/mediator/followups?bucket=all|due_today|overdue|missing_proof|missing_upi` | `followups.read` | Own orders with `return_due_at <= today(IST)`, missing `final_no_return` proof or missing `upi_id`, `status != PAID`; includes safe message template + `https://wa.me/...` URL. |
 
 ### 2.10 Billing (`routers/billing.py`)
