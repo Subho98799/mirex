@@ -181,3 +181,7 @@ Code hardening in this pass: unhandled exceptions in `apps/api/app/main.py` now 
 - Live `/health` is 200 and DB is ok. `POST /api/auth/buyer/email-otp/request` returns 502 `EMAIL_DELIVERY_FAILED` (SMTP send failed on Render).
 - Local `.env` SMTP (`smtp.hostinger.com`, 465, secure=true, `hello@vfinite.com`, from `no-reply@vfinite.com`) logs in and sends OK. So check Render env: `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=hello@vfinite.com`, `SMTP_PASS` = real Hostinger mailbox password (no quotes/spaces/newlines), `SMTP_FROM=no-reply@vfinite.com`.
 - New: `SmtpOtpSender` logs the SMTP error (no password) as `SMTP OTP delivery failed (...)` in Render logs after redeploy.
+
+### Email OTP on Render free — Render blocks SMTP (2027-01-01)
+- Root cause confirmed from Render logs: `OSError [Errno 101] Network is unreachable` to `smtp.hostinger.com:465`. Render free web services block outbound ports 25/465/587; paid instances allow 465/587.
+- Fix added: set `RESEND_API_KEY` on Render (Resend HTTPS API over port 443). Verify `vfinite.com` in Resend, keep `SMTP_FROM=no-reply@vfinite.com`. Resend path takes priority over SMTP; existing Hostinger SMTP env vars can stay.

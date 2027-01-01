@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_pass: str = ""
     smtp_from: str = "hello@vfinite.com"
+    # Resend HTTPS email API (preferred when SMTP ports are blocked, e.g. Render free).
+    resend_api_key: str = ""
 
     # Dormant phone/SMS OTP engine (kept intact, default off).
     auth_enable_sms_otp: bool = False
@@ -189,10 +191,13 @@ class Settings(BaseSettings):
                 self.google_client_id and self.google_client_secret and self.google_redirect_uri
             ):
                 problems.append("GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI are required when Google OAuth is enabled")
-            if self.auth_enable_email_otp and not (
+            if self.auth_enable_email_otp and not self.resend_api_key and not (
                 self.smtp_host and self.smtp_port and self.smtp_user and self.smtp_pass and self.smtp_from
             ):
-                problems.append("SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM are required when Email OTP is enabled")
+                problems.append(
+                    "SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM, or RESEND_API_KEY and SMTP_FROM, "
+                    "are required when Email OTP is enabled"
+                )
             if self.auth_enable_sms_otp and not self.sms_webhook_url:
                 problems.append("SMS_WEBHOOK_URL is required when SMS OTP is enabled in production")
             if problems:
