@@ -89,7 +89,7 @@ async function buyerLogin(page: Page, email: string, name?: string) {
   const otp = ((await page.getByTestId("dev-otp").textContent()) || "").trim();
   expect(otp).toMatch(/^\d{6}$/);
   await page.getByTestId("login-email-otp").fill(otp);
-  if (name) await page.getByTestId("login-email-name").fill(name);
+  await page.getByTestId("login-email-name").fill(name || "E2E Buyer");
   await page.getByTestId("login-verify-email").click();
   await page.waitForURL(/\/deals(\?.*)?$/);
 }

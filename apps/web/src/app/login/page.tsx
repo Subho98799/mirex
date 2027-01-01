@@ -251,9 +251,13 @@ export default function LoginPage() {
   const verifyEmailOtp = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!emailName.trim()) {
+      setError("Enter your display name to continue.");
+      return;
+    }
     setBusy("email-verify");
     try {
-      const res = await authApi.verifyEmailOtp(email.trim(), emailCode.trim(), emailName.trim() || undefined);
+      const res = await authApi.verifyEmailOtp(email.trim(), emailCode.trim(), emailName.trim());
       redirectAfter(res.principal.role);
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_OTP") {
@@ -285,9 +289,13 @@ export default function LoginPage() {
   const verifySmsOtp = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!smsName.trim()) {
+      setError("Enter your display name to continue.");
+      return;
+    }
     setBusy("sms-verify");
     try {
-      const res = await authApi.verifyOtp(phone.trim(), smsCode.trim(), smsName.trim() || undefined);
+      const res = await authApi.verifyOtp(phone.trim(), smsCode.trim(), smsName.trim());
       redirectAfter(res.principal.role);
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_OTP") {
@@ -618,7 +626,7 @@ export default function LoginPage() {
                               onBlur={() => setEmailFocused(false)}
                             />
                             <div className="mt-1.5 flex items-center justify-between gap-2 text-2xs text-[var(--ink-muted)]">
-                              <span>Enter the code from your inbox. Local dev shows the code above; real email needs OTP_DEV_MODE=false and SMTP_* in apps/api/.env.</span>
+                              <span>Enter the 6-digit code we sent to your email.</span>
                               <button
                                 type="button"
                                 className="link-button text-2xs disabled:text-[var(--ink-muted)] disabled:no-underline"
@@ -632,13 +640,14 @@ export default function LoginPage() {
                           </div>
                           <div>
                             <label htmlFor="buyer-email-name" className="eyebrow mb-1.5 block">
-                              Display name <span className="normal-case tracking-normal text-[var(--ink)]/60">(optional)</span>
+                              Display name
                             </label>
                             <input
                               id="buyer-email-name"
                               data-testid="login-email-name"
                               type="text"
                               autoComplete="name"
+                              required
                               value={emailName}
                               onChange={(e) => setEmailName(e.target.value)}
                               placeholder="e.g. Aarav Sharma"
@@ -725,13 +734,14 @@ export default function LoginPage() {
                           </div>
                           <div>
                             <label htmlFor="buyer-name" className="eyebrow mb-1.5 block">
-                              Display name <span className="normal-case tracking-normal text-[var(--ink)]/60">(optional)</span>
+                              Display name
                             </label>
                             <input
                               id="buyer-name"
                               data-testid="login-name"
                               type="text"
                               autoComplete="name"
+                              required
                               value={smsName}
                               onChange={(e) => setSmsName(e.target.value)}
                               placeholder="e.g. Aarav Sharma"
