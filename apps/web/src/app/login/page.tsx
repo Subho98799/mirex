@@ -30,7 +30,14 @@ const OAUTH_ERRORS: Record<string, string> = {
   google_conflict: "This Google account conflicts with an existing buyer email. Contact support.",
 };
 
-const RESEND_SECONDS = 30;
+const RESEND_SECONDS = 60;
+
+function retryAfterSeconds(err: unknown): number | null {
+  if (!(err instanceof ApiError)) return null;
+  const detail = err.detail as { retry_after_seconds?: unknown } | undefined;
+  const value = detail && typeof detail === "object" ? detail.retry_after_seconds : null;
+  return typeof value === "number" && value > 0 ? Math.ceil(value) : null;
+}
 
 function GoogleGlyph() {
   return (
@@ -240,9 +247,15 @@ export default function LoginPage() {
       setEmailSent(true);
       setEmailDevOtp(res.dev_otp || null);
       setEmailCode("");
-      setResendIn(RESEND_SECONDS);
+      setResendIn(res.resend_cooldown_seconds ?? RESEND_SECONDS);
     } catch (err) {
-      setError(errorMessage(err));
+      const wait = retryAfterSeconds(err);
+      if (wait) {
+        setResendIn((current) => Math.max(current, wait));
+        setError(`${errorMessage(err)} You can request a new code in ${wait} seconds.`);
+      } else {
+        setError(errorMessage(err));
+      }
     } finally {
       setBusy(null);
     }
@@ -637,6 +650,9 @@ export default function LoginPage() {
                                 {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
                               </button>
                             </div>
+                            <p className="mt-1.5 text-2xs leading-5 text-[var(--ink-muted)]" data-testid="email-spam-note">
+                              Can&apos;t find the email? Check your spam or junk folder too.
+                            </p>
                           </div>
                           <div>
                             <label htmlFor="buyer-email-name" className="eyebrow mb-1.5 block">

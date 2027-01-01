@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_dev_mode: bool = True
     otp_rate_limit_per_15min: int = 5
+    # Email OTP request limits: per email, per resend cooldown, and per day.
+    otp_email_rate_limit_per_15min: int = 2
+    otp_email_resend_cooldown_seconds: int = 60
+    otp_email_daily_limit: int = 10
+    # Per-IP limits (durable in Postgres, see services/rate_limit.py).
+    otp_ip_request_limit_per_15min: int = 100
+    otp_ip_verify_limit_per_15min: int = 30
+    # Trust the rightmost X-Forwarded-For entry (set by Render's edge proxy).
+    trust_proxy_headers: bool = True
 
     # --- Buyer auth providers (₹0 launch: Google OAuth primary + Email OTP fallback) ---
     auth_enable_google_oauth: bool = True

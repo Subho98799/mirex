@@ -212,21 +212,40 @@
     "ui_overhaul_landing": "warm editorial restyle: cream #FFFBF0 canvas, ink borders, hard offset shadows, cobalt/coral/sunflower/leaf accents, Plus Jakarta Sans + Caveat + JetBrains Mono; landing + login + dashboards + primitives redesigned; mojibake repaired; tsc exit 0; build 20 routes; E2E desktop 5/5 + mobile 5/5",
     "playwright_e2e": "desktop-chrome 1440x900 5 passed (1.9m) + mobile-chrome 390x844 5 passed (2.9m), isolated .next-e2e build",
     "migration_rollback_seed": "001 up 18 tables | 002 up/down/re-up OK | schema.sql fresh apply 18 tables | seed 3 buyers OK",
-    "openapi_export": "58 paths, 62 operations"
+    "openapi_export": "58 paths, 62 operations",
+    "auth_rate_limits_durable": "pytest apps/api/tests/test_auth_modes.py -q -> 12 passed; pytest apps/api/tests/test_workflows.py -q -k 'otp or staff_login' -> 2 passed; npx tsc --noEmit exit 0"
   },
   "demo_data": {
     "mediators": {
-      "arclight": { "invite_code": "ARCLIGHT25", "owner": "owner@arclight.test", "rate_paise_per_deal": 400 },
-      "northstar": { "invite_code": "NORTHSTAR25", "owner": "owner@northstar.test", "rate_paise_per_deal": 500 }
+      "arclight": {
+        "invite_code": "ARCLIGHT25",
+        "owner": "owner@arclight.test",
+        "rate_paise_per_deal": 400
+      },
+      "northstar": {
+        "invite_code": "NORTHSTAR25",
+        "owner": "owner@northstar.test",
+        "rate_paise_per_deal": 500
+      }
     },
     "admin": "admin@mirex.test",
-    "demo_passwords": { "mediator": "Mediator#12345", "admin": "Admin#12345" },
+    "demo_passwords": {
+      "mediator": "Mediator#12345",
+      "admin": "Admin#12345"
+    },
     "buyers": {
       "cross_mediator": "+919800000001",
       "arclight_only": "+919800000002",
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2027-01-01T00:05:00Z",
-  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (SUBAGENT-BE fix pass)"
+  "last_updated_utc": "2027-01-01T02:30:00Z",
+  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (SUBAGENT-BE fix pass)",
+  "recent_fixes_2027_01_01": [
+    "Auth rate limits moved to Postgres table auth_rate_limits (migration 004) so restarts and Render cold starts do not reset counters",
+    "Added per-IP limit on email and SMS OTP verify (30 per 15 min) and DB-backed staff login limiter",
+    "Email OTP request: 2 per 15 min per email, 60s resend cooldown, 10 per day per email, 100 per 15 min per IP; all 429 responses include retry_after_seconds",
+    "Trusted proxy IP resolution: client_ip() uses only the rightmost X-Forwarded-For entry when TRUST_PROXY_HEADERS=true",
+    "Login page shows server cooldown countdown and a check-your-spam-folder hint"
+  ]
 }

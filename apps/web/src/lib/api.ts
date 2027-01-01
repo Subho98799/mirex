@@ -190,6 +190,7 @@ export interface OtpRequestResponse {
   phone_e164?: string;
   email?: string;
   expires_in_seconds: number;
+  resend_cooldown_seconds?: number;
   dev_otp?: string;
 }
 

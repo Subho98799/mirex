@@ -99,6 +99,11 @@ def test_email_otp_creates_phone_less_buyer_and_preserves_session_contract(clien
 
     # Re-login with the same email matches the same buyer (no duplicate).
     logout(client)
+    db.execute(
+        "UPDATE otp_challenges SET created_at = now() - interval '20 minutes' WHERE channel = 'email' AND email = %s",
+        (email,),
+    )
+    db.commit()
     again = buyer_login_email(client, email)
     assert again["buyer"]["id"] == payload["buyer"]["id"]
     assert db.execute("SELECT COUNT(*)::int AS c FROM buyers WHERE lower(email) = %s", (email,)).fetchone()["c"] == 1
@@ -127,12 +132,87 @@ def test_email_otp_attempts_and_rate_limit(client, db, monkeypatch):
     locked = client.post("/api/auth/buyer/email-otp/verify", json={"email": email, "code": code})
     assert locked.status_code == 429 and locked.json()["detail"]["code"] == "OTP_ATTEMPTS_EXCEEDED"
 
-    # New email for the request rate limit (5 per 15 minutes by default).
+    # Email OTP request: 2 per 15 minutes with a 60s resend cooldown.
     email2 = "ratelimit@example.test"
-    for _ in range(5):
-        assert client.post("/api/auth/buyer/email-otp/request", json={"email": email2}).status_code == 200
+    first = client.post("/api/auth/buyer/email-otp/request", json={"email": email2})
+    assert first.status_code == 200
+    assert first.json()["resend_cooldown_seconds"] == 60
+    cooldown = client.post("/api/auth/buyer/email-otp/request", json={"email": email2})
+    assert cooldown.status_code == 429
+    assert cooldown.json()["detail"]["code"] == "OTP_RESEND_COOLDOWN"
+    assert 0 < cooldown.json()["detail"]["retry_after_seconds"] <= 60
+
+    # Move the first send outside the cooldown but still inside the 15-minute window.
+    db.execute(
+        "UPDATE otp_challenges SET created_at = now() - interval '2 minutes' WHERE channel = 'email' AND email = %s",
+        (email2,),
+    )
+    db.commit()
+    second = client.post("/api/auth/buyer/email-otp/request", json={"email": email2})
+    assert second.status_code == 200
+
+    # Third request inside 15 minutes is blocked with retry timing.
     limited = client.post("/api/auth/buyer/email-otp/request", json={"email": email2})
-    assert limited.status_code == 429 and limited.json()["detail"]["code"] == "OTP_RATE_LIMITED"
+    assert limited.status_code == 429
+    detail = limited.json()["detail"]
+    assert detail["code"] == "OTP_RATE_LIMITED"
+    assert detail["retry_after_seconds"] > 0
+
+    # Daily per-email cap is enforced once the 15-minute window is clear.
+    monkeypatch.setattr(_settings(), "otp_email_rate_limit_per_15min", 100)
+    monkeypatch.setattr(_settings(), "otp_email_resend_cooldown_seconds", 0)
+    monkeypatch.setattr(_settings(), "otp_email_daily_limit", 3)
+    email3 = "daily@example.test"
+    for _ in range(3):
+        db.execute(
+            "UPDATE otp_challenges SET created_at = now() - interval '20 minutes' WHERE channel = 'email' AND email = %s",
+            (email3,),
+        )
+        db.commit()
+        assert client.post("/api/auth/buyer/email-otp/request", json={"email": email3}).status_code == 200
+    db.execute(
+        "UPDATE otp_challenges SET created_at = now() - interval '1 hour' WHERE channel = 'email' AND email = %s",
+        (email3,),
+    )
+    db.commit()
+    daily = client.post("/api/auth/buyer/email-otp/request", json={"email": email3})
+    assert daily.status_code == 429
+    assert daily.json()["detail"]["code"] == "OTP_RATE_LIMITED"
+    assert daily.json()["detail"]["retry_after_seconds"] > 0
+
+
+def test_email_otp_verify_per_ip_limit_uses_db_and_rightmost_forwarded_ip(client, db, monkeypatch):
+    monkeypatch.setattr(_settings(), "otp_ip_verify_limit_per_15min", 2)
+    email = "verifyip@example.test"
+    req = client.post("/api/auth/buyer/email-otp/request", json={"email": email})
+    assert req.status_code == 200
+    wrong = "000000" if req.json()["dev_otp"] != "000000" else "111111"
+
+    # The rightmost X-Forwarded-For entry (set by the edge proxy) is the client IP.
+    # Left-hand entries are client-supplied and must not switch the bucket.
+    spoofed_a = {"X-Forwarded-For": "198.51.100.1, 203.0.113.9"}
+    spoofed_b = {"X-Forwarded-For": "198.51.100.55, 203.0.113.9"}
+    assert client.post("/api/auth/buyer/email-otp/verify", json={"email": email, "code": wrong}, headers=spoofed_a).status_code == 401
+    assert client.post("/api/auth/buyer/email-otp/verify", json={"email": email, "code": wrong}, headers=spoofed_b).status_code == 401
+    blocked = client.post("/api/auth/buyer/email-otp/verify", json={"email": email, "code": wrong}, headers=spoofed_a)
+    assert blocked.status_code == 429
+    assert blocked.json()["detail"]["code"] == "RATE_LIMITED"
+    assert blocked.json()["detail"]["retry_after_seconds"] > 0
+
+    # The counter is stored in Postgres (survives an API restart).
+    row = db.execute(
+        "SELECT hit_count FROM auth_rate_limits WHERE bucket_key = %s",
+        ("email-otp-verify-ip:203.0.113.9",),
+    ).fetchone()
+    assert row and row["hit_count"] == 3
+
+    # A different proxy-seen client gets its own bucket.
+    other = client.post(
+        "/api/auth/buyer/email-otp/verify",
+        json={"email": email, "code": wrong},
+        headers={"X-Forwarded-For": "198.51.100.1, 203.0.113.10"},
+    )
+    assert other.status_code == 401
 
 
 def test_email_otp_validation_and_disable_flag(client, monkeypatch):

@@ -20,10 +20,8 @@ from ..security import (
     generate_otp,
     hash_otp,
     hash_password,
-    login_limiter,
     normalize_email,
     normalize_phone_e164,
-    otp_ip_limiter,
     set_session_cookie,
     verify_otp,
     verify_password,
@@ -37,10 +35,35 @@ from ..services.google_oauth import (
     resolve_google_identity,
     verify_oauth_state,
 )
+from ..services.rate_limit import (
+    client_ip,
+    hit as rate_hit,
+    prune as prune_rate_limits,
+    reset as reset_rate_limit,
+)
 from ..services.sms_service import get_otp_sender
 from ..services.tenant_guard import get_principal, require_buyer, write_audit
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+def _consume_rate_limit(
+    conn: psycopg.Connection,
+    key: str,
+    limit: int,
+    window_seconds: int,
+    code: str,
+    message: str,
+) -> None:
+    """Record a rate-limit hit in Postgres and fail with retry timing when over the cap.
+
+    The hit is committed immediately so a raised 429 (or a later error) does not roll it back.
+    """
+    prune_rate_limits(conn)
+    allowed, retry_after = rate_hit(conn, key, limit, window_seconds)
+    conn.commit()
+    if not allowed:
+        raise api_error(429, code, message, retry_after_seconds=retry_after)
 
 
 class OtpRequestBody(BaseModel):
@@ -231,9 +254,15 @@ def request_buyer_otp(body: OtpRequestBody, request: Request, conn: psycopg.Conn
         phone = normalize_phone_e164(body.phone)
     except ValueError as exc:
         raise api_error(422, "INVALID_PHONE", str(exc))
-    client_ip = request.client.host if request.client else "unknown"
-    if not otp_ip_limiter.allow(f"otp-ip:{client_ip}", 100, 900):
-        raise api_error(429, "RATE_LIMITED", "Too many OTP requests from this address; try again later")
+    caller_ip = client_ip(request)
+    _consume_rate_limit(
+        conn,
+        f"otp-ip:{caller_ip}",
+        settings.otp_ip_request_limit_per_15min,
+        900,
+        "RATE_LIMITED",
+        "Too many OTP requests from this address. Try again later.",
+    )
 
     recent = conn.execute(
         """
@@ -243,7 +272,13 @@ def request_buyer_otp(body: OtpRequestBody, request: Request, conn: psycopg.Conn
         (phone,),
     ).fetchone()
     if int(recent["cnt"]) >= settings.otp_rate_limit_per_15min:
-        raise api_error(429, "OTP_RATE_LIMITED", "Too many OTP requests for this phone number; try again in 15 minutes")
+        retry_after = _window_retry_after(conn, "phone_e164", phone, 900)
+        raise api_error(
+            429,
+            "OTP_RATE_LIMITED",
+            "Too many OTP requests for this phone number. Try again later.",
+            retry_after_seconds=retry_after,
+        )
 
     code = generate_otp()
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.otp_ttl_minutes)
@@ -264,13 +299,21 @@ def request_buyer_otp(body: OtpRequestBody, request: Request, conn: psycopg.Conn
 
 
 @router.post("/buyer/otp/verify")
-def verify_buyer_otp(body: OtpVerifyBody, response: Response, conn: psycopg.Connection = Depends(get_db)):
+def verify_buyer_otp(body: OtpVerifyBody, request: Request, response: Response, conn: psycopg.Connection = Depends(get_db)):
     _require_sms_otp_enabled()
     settings = get_settings()
     try:
         phone = normalize_phone_e164(body.phone)
     except ValueError as exc:
         raise api_error(422, "INVALID_PHONE", str(exc))
+    _consume_rate_limit(
+        conn,
+        f"otp-verify-ip:{client_ip(request)}",
+        settings.otp_ip_verify_limit_per_15min,
+        900,
+        "RATE_LIMITED",
+        "Too many OTP verification attempts from this address. Try again later.",
+    )
 
     challenge = conn.execute(
         """
@@ -321,6 +364,39 @@ def _require_email_otp_enabled() -> None:
         raise api_error(503, "EMAIL_OTP_DISABLED", "Email OTP sign-in is disabled on this server.")
 
 
+def _window_retry_after(conn: psycopg.Connection, column: str, value: str, window_seconds: int) -> int:
+    """Seconds until the oldest matching OTP challenge leaves the sliding window."""
+    assert column in ("email", "phone_e164")
+    row = conn.execute(
+        f"""
+        SELECT CEIL(EXTRACT(EPOCH FROM (MIN(created_at) + make_interval(secs => %s) - now())))::int AS retry_after
+        FROM otp_challenges
+        WHERE {column} = %s
+          AND created_at > now() - make_interval(secs => %s)
+        """,
+        (window_seconds, value, window_seconds),
+    ).fetchone()
+    return max(1, int((row or {}).get("retry_after") or 1))
+
+
+def _email_otp_send_state(conn: psycopg.Connection, email: str, settings) -> dict:
+    cooldown = settings.otp_email_resend_cooldown_seconds
+    row = conn.execute(
+        """
+        SELECT
+            (SELECT CEIL(EXTRACT(EPOCH FROM (created_at + make_interval(secs => %s) - now())))::int
+             FROM otp_challenges
+             WHERE channel = 'email' AND email = %s AND created_at > now() - make_interval(secs => %s)
+             ORDER BY created_at DESC LIMIT 1) AS cooldown_wait,
+            (SELECT COUNT(*)::int FROM otp_challenges
+             WHERE channel = 'email' AND email = %s AND created_at > now() - interval '15 minutes') AS recent_count,
+            (SELECT COUNT(*)::int FROM otp_challenges
+             WHERE channel = 'email' AND email = %s AND created_at > now() - interval '24 hours') AS day_count
+        """,
+        (cooldown, email, cooldown, email, email),
+    ).fetchone()
+    return dict(row or {})
+
 @router.post("/buyer/email-otp/request")
 def request_buyer_email_otp(body: EmailOtpRequestBody, request: Request, conn: psycopg.Connection = Depends(get_db)):
     _require_email_otp_enabled()
@@ -329,35 +405,60 @@ def request_buyer_email_otp(body: EmailOtpRequestBody, request: Request, conn: p
         email = normalize_email(body.email)
     except ValueError as exc:
         raise api_error(422, "INVALID_EMAIL", str(exc))
-    client_ip = request.client.host if request.client else "unknown"
-    if not otp_ip_limiter.allow(f"email-otp-ip:{client_ip}", 100, 900):
-        raise api_error(429, "RATE_LIMITED", "Too many OTP requests from this address; try again later")
+    _consume_rate_limit(
+        conn,
+        f"email-otp-ip:{client_ip(request)}",
+        settings.otp_ip_request_limit_per_15min,
+        900,
+        "RATE_LIMITED",
+        "Too many OTP requests from this address. Try again later.",
+    )
 
-    recent = conn.execute(
-        """
-        SELECT COUNT(*)::int AS cnt FROM otp_challenges
-        WHERE channel = 'email' AND email = %s AND created_at > now() - interval '15 minutes'
-        """,
-        (email,),
-    ).fetchone()
-    if int(recent["cnt"]) >= settings.otp_rate_limit_per_15min:
-        raise api_error(429, "OTP_RATE_LIMITED", "Too many OTP requests for this email; try again in 15 minutes")
+    state = _email_otp_send_state(conn, email, settings)
+    if int(state.get("recent_count") or 0) >= settings.otp_email_rate_limit_per_15min:
+        retry_after = _window_retry_after(conn, "email", email, 900)
+        raise api_error(
+            429,
+            "OTP_RATE_LIMITED",
+            "Too many codes requested for this email. Try again later.",
+            retry_after_seconds=retry_after,
+        )
+    if int(state.get("day_count") or 0) >= settings.otp_email_daily_limit:
+        retry_after = _window_retry_after(conn, "email", email, 86_400)
+        raise api_error(
+            429,
+            "OTP_RATE_LIMITED",
+            "Daily limit reached for this email. Try again tomorrow.",
+            retry_after_seconds=retry_after,
+        )
+    cooldown_wait = int(state.get("cooldown_wait") or 0)
+    if cooldown_wait > 0:
+        raise api_error(
+            429,
+            "OTP_RESEND_COOLDOWN",
+            f"Please wait {cooldown_wait} seconds before requesting another code.",
+            retry_after_seconds=cooldown_wait,
+        )
 
     code = generate_otp()
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.otp_ttl_minutes)
-    conn.execute(
-        "INSERT INTO otp_challenges (channel, email, code_hash, expires_at) VALUES ('email', %s, %s, %s)",
+    inserted = conn.execute(
+        "INSERT INTO otp_challenges (channel, email, code_hash, expires_at) VALUES ('email', %s, %s, %s) RETURNING id",
         (email, hash_otp(code, email), expires_at),
-    )
+    ).fetchone()
     try:
         get_email_otp_sender().send_otp(email, code)
     except EmailDeliveryError as exc:
+        # Do not lock the user out of a resend when the email never went out.
+        conn.execute("DELETE FROM otp_challenges WHERE id = %s", (inserted["id"],))
+        conn.commit()
         raise api_error(502, "EMAIL_DELIVERY_FAILED", "Could not send OTP email; please retry") from exc
     payload = {
         "ok": True,
         "email": email,
         "channel": "email",
         "expires_in_seconds": settings.otp_ttl_minutes * 60,
+        "resend_cooldown_seconds": settings.otp_email_resend_cooldown_seconds,
     }
     if email_otp_dev_mode():
         payload["dev_otp"] = code
@@ -365,13 +466,26 @@ def request_buyer_email_otp(body: EmailOtpRequestBody, request: Request, conn: p
 
 
 @router.post("/buyer/email-otp/verify")
-def verify_buyer_email_otp(body: EmailOtpVerifyBody, response: Response, conn: psycopg.Connection = Depends(get_db)):
+def verify_buyer_email_otp(
+    body: EmailOtpVerifyBody,
+    request: Request,
+    response: Response,
+    conn: psycopg.Connection = Depends(get_db),
+):
     _require_email_otp_enabled()
     settings = get_settings()
     try:
         email = normalize_email(body.email)
     except ValueError as exc:
         raise api_error(422, "INVALID_EMAIL", str(exc))
+    _consume_rate_limit(
+        conn,
+        f"email-otp-verify-ip:{client_ip(request)}",
+        settings.otp_ip_verify_limit_per_15min,
+        900,
+        "RATE_LIMITED",
+        "Too many OTP verification attempts from this address. Try again later.",
+    )
 
     challenge = conn.execute(
         """
@@ -562,10 +676,15 @@ def _staff_login(
 ) -> dict:
     settings = get_settings()
     email = body.email.strip().lower()
-    client_ip = request.client.host if request.client else "unknown"
-    limiter_key = f"login:{kind}:{client_ip}:{email}"
-    if not login_limiter.allow(limiter_key, 30, 900):
-        raise api_error(429, "RATE_LIMITED", "Too many login attempts; try again later")
+    limiter_key = f"login:{kind}:{client_ip(request)}:{email}"
+    _consume_rate_limit(
+        conn,
+        limiter_key,
+        30,
+        900,
+        "RATE_LIMITED",
+        "Too many login attempts. Try again later.",
+    )
 
     if kind == "mediator":
         row = conn.execute(
@@ -637,7 +756,8 @@ def _staff_login(
         )
         extra = {}
 
-    login_limiter.reset(limiter_key)
+    reset_rate_limit(conn, limiter_key)
+    conn.commit()
     set_session_cookie(response, token)
     return {
         "access_token": token,

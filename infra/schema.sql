@@ -413,3 +413,19 @@ ALTER TABLE otp_challenges
 CREATE INDEX IF NOT EXISTS idx_otp_email_created ON otp_challenges (email, created_at DESC);
 
 COMMIT;
+
+-- ===========================================================================
+-- Migration 004_auth_rate_limits (mirrored from infra/migrations/004_auth_rate_limits.sql)
+-- Durable fixed-window auth rate limit counters (survive restarts / cold starts).
+-- ===========================================================================
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+    bucket_key        TEXT PRIMARY KEY,
+    window_started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    hit_count         INTEGER NOT NULL DEFAULT 0 CHECK (hit_count >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_window ON auth_rate_limits(window_started_at);
+
+COMMIT;

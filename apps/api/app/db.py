@@ -13,6 +13,7 @@ MIGRATIONS_DIR = REPO_ROOT / "infra" / "migrations"
 
 # Ordered for dependency-safe truncation in tests/seed resets.
 ALL_TABLES = [
+    "auth_rate_limits",
     "idempotency_keys",
     "otp_challenges",
     "audit_logs",
