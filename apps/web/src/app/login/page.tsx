@@ -798,7 +798,7 @@ export default function LoginPage() {
                       required
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
-                      placeholder={tab === "mediator" ? "owner@arclight.test" : "admin@mirex.test"}
+                      placeholder="you@company.com"
                       className="w-full"
                     />
                   </div>
@@ -823,9 +823,7 @@ export default function LoginPage() {
                     {busy === "staff" ? "Signing in…" : tab === "mediator" ? "Open mediator desk" : "Open admin console"}
                   </button>
                   <p className="text-xs leading-5 text-[var(--ink-muted)]">
-                    {tab === "mediator"
-                      ? "Demo: owner@arclight.test / Mediator#12345 (or verifier@ / payout@ for role-scoped access)."
-                      : "Demo: admin@mirex.test / Admin#12345."}
+                    Use the work email and password given to you by your platform admin.
                   </p>
                 </form>
               )}

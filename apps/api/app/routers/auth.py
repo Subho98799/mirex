@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 from datetime import datetime, timedelta, timezone
+from typing import Any
 from urllib.parse import quote
 
 import psycopg
@@ -666,6 +667,19 @@ def update_buyer_profile(
 # Staff login / logout / me
 # ---------------------------------------------------------------------------
 
+_DEMO_STAFF_EMAIL_DOMAINS = (".test",)
+
+
+def _is_demo_staff_login(settings: Any, email: str, password: str) -> bool:
+    """Block known demo/seed staff accounts in production as a safety backstop."""
+    if not settings.is_production:
+        return False
+    normalized = email.strip().lower()
+    if any(normalized.endswith(domain) for domain in _DEMO_STAFF_EMAIL_DOMAINS):
+        return True
+    return password in {settings.seed_admin_password, settings.seed_mediator_password}
+
+
 def _staff_login(
     conn: psycopg.Connection,
     request: Request,
@@ -700,6 +714,8 @@ def _staff_login(
     else:
         row = conn.execute("SELECT * FROM platform_admins WHERE lower(email) = %s", (email,)).fetchone()
 
+    if _is_demo_staff_login(settings, email, body.password):
+        raise api_error(401, "INVALID_CREDENTIALS", "Invalid email or password")
     if not row or not verify_password(body.password, row["password_hash"]):
         raise api_error(401, "INVALID_CREDENTIALS", "Invalid email or password")
     if kind == "mediator":

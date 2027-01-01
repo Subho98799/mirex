@@ -423,3 +423,25 @@ def test_smtp_otp_sender_builds_clean_html_and_plain_email(monkeypatch):
     assert "#090A0D" not in html and "#22D3EE" not in html
     assert captured.get("quit") is True
     assert isinstance(DevEmailOtpSender(), DevEmailOtpSender)
+
+
+def test_demo_staff_login_blocked_in_production():
+    from types import SimpleNamespace
+
+    from app.routers.auth import _is_demo_staff_login
+
+    prod = SimpleNamespace(
+        is_production=True,
+        seed_admin_password="Admin#12345",
+        seed_mediator_password="Mediator#12345",
+    )
+    dev = SimpleNamespace(
+        is_production=False,
+        seed_admin_password="Admin#12345",
+        seed_mediator_password="Mediator#12345",
+    )
+    assert _is_demo_staff_login(prod, "admin@mirex.test", "anything")
+    assert _is_demo_staff_login(prod, "owner@arclight.test", "anything")
+    assert _is_demo_staff_login(prod, "real@company.com", "Admin#12345")
+    assert not _is_demo_staff_login(prod, "real@company.com", "StrongPass!2027")
+    assert not _is_demo_staff_login(dev, "admin@mirex.test", "Admin#12345")

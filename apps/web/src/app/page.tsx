@@ -34,7 +34,93 @@ const NAV_ANCHORS = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#for-mediators", label: "For mediators" },
   { href: "#pricing", label: "Pricing" },
+  { href: "#faq", label: "FAQ" },
 ];
+
+const FAQS = [
+  {
+    q: "What is Mirex by VFinite?",
+    a: "Mirex by VFinite is a review deal site and deal management platform for mediators. It tracks every deal from order form to verified proof to cleared payout, with a full audit ledger. Mirex never holds buyer refunds or cashback money.",
+  },
+  {
+    q: "How does review deal management work in Mirex?",
+    a: "Each deal moves through clear stages: order form, review and rating proof, Day-35 proof, seller feedback, and refund payout. Buyers upload compressed screenshots, mediators approve or reject each proof once, and every action is logged.",
+  },
+  {
+    q: "Is Mirex a review deal site for buyers?",
+    a: "Buyers join a mediator's deal program through an invite link or code, then sign in with Google or Email OTP. They see only their own deals, proof status, and payout status for that mediator.",
+  },
+  {
+    q: "How does payout reconciliation work?",
+    a: "Mediators import their payout sheet (CSV or XLSX) and run a dry-run diff first. Mirex flags duplicates, amount mismatches, unknown order IDs, already-paid orders, bad dates, and formula injection. Only after review does the mediator apply the changes.",
+  },
+  {
+    q: "How much does Mirex cost?",
+    a: "Mirex costs ₹0 fixed monthly and ₹3–₹5 per verified completed deal, configurable per mediator. You pay only when a deal is verified and marked paid. Start with a free pilot.",
+  },
+  {
+    q: "Is each mediator's data isolated?",
+    a: "Yes. Every campaign, order, proof, payout, and invoice carries a mediator_id and is enforced server-side. Buyers never see another mediator's sellers, formulas, or notes. Cross-mediator duplicates appear only as anonymized alerts.",
+  },
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://mirex.vfinite.com/#organization",
+      "name": "VFinite",
+      "url": "https://vfinite.com",
+      "email": "hello@vfinite.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://mirex.vfinite.com/#website",
+      "name": "Mirex by VFinite",
+      "alternateName": ["Mirex", "Mirex review deal site", "Mirex deal management"],
+      "url": "https://mirex.vfinite.com/",
+      "inLanguage": "en-IN",
+      "publisher": { "@id": "https://mirex.vfinite.com/#organization" },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://mirex.vfinite.com/#software",
+      "name": "Mirex by VFinite",
+      "alternateName": "Mirex review deal management platform",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "url": "https://mirex.vfinite.com/",
+      "description":
+        "Multi-mediator deal management and payout reconciliation software. Track review deals, verify screenshots and proofs, sync payout sheets, and bill per verified completed deal with zero escrow custody.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR",
+        "description": "₹0 fixed monthly. ₹3–₹5 per verified completed deal, configurable per mediator.",
+      },
+      "publisher": { "@id": "https://mirex.vfinite.com/#organization" },
+      "featureList": [
+        "Review deal tracking",
+        "Screenshot proof verification",
+        "Sheet-to-portal payout reconciliation",
+        "Multi-mediator tenant isolation",
+        "Immutable audit ledger",
+        "Per-deal unit billing",
+        "WhatsApp follow-up queue",
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://mirex.vfinite.com/#faq",
+      "mainEntity": FAQS.map((item) => ({
+        "@type": "Question",
+        "name": item.q,
+        "acceptedAnswer": { "@type": "Answer", "text": item.a },
+      })),
+    },
+  ],
+};
 
 const STEPS = [
   {
@@ -293,6 +379,11 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
       {/* Sticky nav */}
       <header className="sticky top-0 z-40 border-b-[1.5px] border-[var(--ink)] bg-[var(--canvas)]">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -301,7 +392,7 @@ export default function LandingPage() {
               <img src="/mirex-mark-yellow.png" alt="" width={128} height={139} className="h-[22px] w-auto" aria-hidden="true" />
             </span>
             <span className="flex items-center gap-2">
-              <img src="/mirex-wordmark-ink.png" alt="MIREX" width={480} height={111} className="h-[15px] w-auto" />
+              <img src="/mirex-wordmark-ink.png" alt="Mirex by VFinite" width={480} height={111} className="h-[15px] w-auto" />
               <span className="hidden rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)] sm:inline">
                 by VFinite
               </span>
@@ -387,8 +478,9 @@ export default function LandingPage() {
               </p>
 
               <p className="mx-auto mt-5 max-w-2xl text-[15px] font-medium leading-7 text-[var(--ink-secondary)] sm:text-[17px]">
-                Multi-mediator isolation, zero escrow custody, and instant proof verification in one clean workspace.
-                Mirex bills only per verified completed deal — never your buyers&apos; refunds.
+                Mirex by VFinite is a review deal site and deal management workspace for mediators. Multi-mediator
+                isolation, zero escrow custody, and instant proof verification in one clean place. Mirex bills only
+                per verified completed deal — never your buyers&apos; refunds.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -599,6 +691,35 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-24 border-b-[1.5px] border-[var(--ink)]">
+          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+            <div className="mx-auto max-w-2xl text-center">
+              <span className="sticker rotate-[-1.5deg] !bg-[var(--blue-deep)] !text-white">FAQ</span>
+              <h2 className="mt-5 text-[34px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[48px]">
+                Mirex review deal management, <span className="marker-yellow">answered.</span>
+              </h2>
+              <p className="mt-4 text-[15px] font-medium leading-7 text-[var(--ink-secondary)]">
+                Common questions about Mirex by VFinite, review deal tracking, proof verification, and payout
+                reconciliation for mediators.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
+              {FAQS.map((item) => (
+                <article
+                  key={item.q}
+                  className="rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-6 shadow-[4px_4px_0_var(--ink)]"
+                >
+                  <h3 className="text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-[var(--ink)]">
+                    {item.q}
+                  </h3>
+                  <p className="mt-3 text-[13.5px] font-medium leading-6 text-[var(--ink-secondary)]">{item.a}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
@@ -614,7 +735,7 @@ export default function LandingPage() {
                 <img src="/mirex-mark-ink.png" alt="" width={128} height={139} loading="lazy" decoding="async" className="h-[22px] w-auto" aria-hidden="true" />
               </span>
               <span className="flex items-center gap-2">
-                <img src="/mirex-wordmark-cream.png" alt="MIREX" width={480} height={111} loading="lazy" decoding="async" className="h-[15px] w-auto" />
+                <img src="/mirex-wordmark-cream.png" alt="Mirex by VFinite" width={480} height={111} loading="lazy" decoding="async" className="h-[15px] w-auto" />
                 <span className="rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
                   by VFinite
                 </span>

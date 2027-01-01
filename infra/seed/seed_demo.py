@@ -62,6 +62,11 @@ def _write_local_object(object_key: str, data: bytes) -> None:
 
 def seed(conn: psycopg.Connection, reset: bool = True, extras: bool = False) -> dict:
     settings = get_settings()
+    if settings.is_production:
+        raise RuntimeError(
+            "Refusing to load demo seed data in production (APP_ENV=production). "
+            "Create a real admin with apps/api/scripts/create_admin.py instead."
+        )
     if reset:
         reset_database(conn)
 
@@ -446,6 +451,15 @@ def main() -> None:
     parser.add_argument("--no-migrate", action="store_true", help="skip applying migrations first")
     parser.add_argument("--extras", action="store_true", help="add rich local demo data (pending slot requests, appeal, paid invoice)")
     args = parser.parse_args()
+
+    settings = get_settings()
+    if settings.is_production:
+        print(
+            "Refusing to load demo seed data in production (APP_ENV=production). "
+            "Create a real admin with apps/api/scripts/create_admin.py instead.",
+            file=sys.stderr,
+        )
+        raise SystemExit(3)
 
     with connect(args.dsn) as conn:
         if not args.no_migrate:
