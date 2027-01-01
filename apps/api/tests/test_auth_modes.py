@@ -339,6 +339,7 @@ def test_smtp_otp_sender_builds_clean_html_and_plain_email(monkeypatch):
     plain = parts["text/plain"].get_content()
     html = parts["text/html"].get_content()
     assert "482913" in plain and "10 minutes" in plain and "Mirex" in plain
-    assert "482913" in html and "#090A0D" in html and "#22D3EE" in html and "hello@vfinite.com" in html or "MIREX" in html
+    assert "482913" in html and "#FFFBF0" in html and "#111111" in html and "#FBBC05" in html and "MIREX" in html
+    assert "#090A0D" not in html and "#22D3EE" not in html
     assert captured.get("quit") is True
     assert isinstance(DevEmailOtpSender(), DevEmailOtpSender)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, KeyRound, Loader2, Lock, Mail } from "lucide-react";
@@ -121,6 +121,7 @@ export default function LoginPage() {
   const [next, setNext] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const googleRedirectRef = useRef(false);
 
   const [config, setConfig] = useState<AuthConfig | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -147,6 +148,19 @@ export default function LoginPage() {
   // Staff state
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPassword, setStaffPassword] = useState("");
+
+  // If the browser restores this page from back/forward cache after the user backs out
+  // of Google sign-in, clear the "Connecting to Google…" state and ask them to try again.
+  useEffect(() => {
+    const onPageShow = () => {
+      if (!googleRedirectRef.current) return;
+      googleRedirectRef.current = false;
+      setBusy((b) => (b === "google" ? null : b));
+      setError("Google sign-in was cancelled. Please try again.");
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -212,6 +226,7 @@ export default function LoginPage() {
       return;
     }
     setBusy("google");
+    googleRedirectRef.current = true;
     window.location.href = `${API_BASE}/api/auth/google/start?next=${encodeURIComponent(next || "/deals")}`;
   };
 

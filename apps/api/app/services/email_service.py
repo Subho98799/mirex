@@ -72,36 +72,68 @@ class SmtpOtpSender:
             "If you did not request this code, you can safely ignore this email.\n\n"
             "— Mirex by VFinite\n"
         )
+        # Warm editorial "festival poster meets ledger" theme (DESIGN.md): cream canvas,
+        # ink borders, hard offset shadows, poster accents, no dark theme or gradients.
         html = f"""\
 <!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:0;background:#090A0D;color:#F1F5F9;font-family:Inter,Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#090A0D;padding:32px 16px;">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Your Mirex verification code</title>
+  </head>
+  <body style="margin:0;padding:0;background:#FFFBF0;color:#111111;font-family:'Plus Jakarta Sans','Segoe UI',Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your Mirex sign-in code is {code}. It expires in {ttl} minutes.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFBF0;padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#0E1117;border:1px solid #1F2937;border-radius:6px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border:2px solid #111111;border-radius:18px;box-shadow:5px 5px 0 #111111;">
             <tr>
-              <td style="padding:24px 24px 8px 24px;border-bottom:1px solid #1F2937;">
-                <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#22D3EE;font-weight:600;">MIREX · VFinite</div>
-                <div style="font-size:20px;font-weight:600;color:#F1F5F9;margin-top:6px;">Verify your email</div>
+              <td style="padding:20px 24px;border-bottom:2px solid #111111;background:#FFF4DC;border-radius:16px 16px 0 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="left" style="vertical-align:middle;">
+                      <span style="font-family:'Archivo Black','Arial Black',Arial,sans-serif;font-size:20px;letter-spacing:-0.02em;color:#111111;">MIREX</span>
+                      <span style="display:inline-block;margin-left:8px;padding:3px 9px;background:#FBBC05;border:1.5px solid #111111;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:#111111;">by VFinite</span>
+                    </td>
+                    <td align="right" style="vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#77736A;">Sign in</td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
-              <td style="padding:24px;">
-                <p style="margin:0 0 16px 0;font-size:14px;line-height:22px;color:#94A3B8;">
-                  Enter this one-time code to sign in to your Mirex buyer account:
+              <td style="padding:26px 24px 8px 24px;">
+                <span style="display:inline-block;padding:4px 10px;background:#FBBC05;border:1.5px solid #111111;border-radius:999px;font-family:'Caveat','Segoe Script',cursive;font-size:17px;font-weight:700;color:#111111;">One-time code</span>
+                <h1 style="margin:14px 0 0 0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-0.03em;color:#111111;">Verify your email</h1>
+                <p style="margin:12px 0 0 0;font-size:14px;line-height:22px;font-weight:500;color:#3F3D38;">
+                  Enter this 6-digit code to sign in to your Mirex buyer account.
                 </p>
-                <div style="background:#090A0D;border:1px solid #1F2937;border-radius:6px;padding:18px;text-align:center;">
-                  <span style="font-family:'JetBrains Mono',Consolas,monospace;font-size:32px;letter-spacing:10px;font-weight:600;color:#22D3EE;">{code}</span>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:18px 24px 6px 24px;">
+                <div style="background:#FFF7E6;border:2px solid #111111;border-radius:12px;box-shadow:3px 3px 0 #111111;padding:20px 12px;text-align:center;width:100%;box-sizing:border-box;">
+                  <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1A73E8;">Your code</div>
+                  <div style="margin-top:8px;font-family:'JetBrains Mono',Consolas,'Courier New',monospace;font-size:34px;line-height:1.2;letter-spacing:10px;font-weight:700;font-variant-numeric:tabular-nums;color:#111111;">{code}</div>
                 </div>
-                <p style="margin:16px 0 0 0;font-size:13px;line-height:20px;color:#94A3B8;">
-                  This code expires in <strong style="color:#F1F5F9;">{ttl} minutes</strong>. Mirex will never ask you to share it.
-                </p>
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 24px 24px 24px;border-top:1px solid #1F2937;font-size:12px;line-height:18px;color:#64748B;">
-                If you did not request this code, you can safely ignore this email. Mirex never holds or routes buyer refunds.
+              <td style="padding:16px 24px 24px 24px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF1C2;border:1.5px solid #111111;border-radius:12px;">
+                  <tr>
+                    <td style="padding:12px 14px;font-size:13px;line-height:20px;color:#8A5A00;font-weight:600;">
+                      This code expires in <strong style="color:#111111;">{ttl} minutes</strong>. Mirex will never ask you to share it.
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px 22px 24px;border-top:1.5px solid rgba(17,17,17,0.14);font-size:12px;line-height:18px;color:#77736A;">
+                If you did not request this code, you can safely ignore this email. Mirex never holds or routes buyer refunds.<br />
+                <span style="color:#111111;font-weight:700;">Mirex by VFinite</span> · mirex.vfinite.com
               </td>
             </tr>
           </table>
