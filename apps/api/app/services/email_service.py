@@ -6,6 +6,7 @@ SmtpOtpSender with the configured mailbox (default hello@vfinite.com).
 """
 from __future__ import annotations
 
+import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -14,6 +15,8 @@ from typing import Protocol
 
 from ..config import get_settings
 from ..errors import api_error
+
+logger = logging.getLogger("mirex.email")
 
 
 class EmailDeliveryError(RuntimeError):
@@ -126,6 +129,17 @@ class SmtpOtpSender:
                 server.login(self.user, self.password)
             server.send_message(msg)
         except (smtplib.SMTPException, OSError) as exc:
+            # Keep secrets out of logs; host/port/user + error text are enough to diagnose.
+            logger.warning(
+                "SMTP OTP delivery failed (host=%s port=%s secure=%s user=%s from=%s): %s: %s",
+                self.host,
+                self.port,
+                self.secure,
+                self.user,
+                self.from_addr,
+                type(exc).__name__,
+                exc,
+            )
             raise EmailDeliveryError("SMTP delivery failed") from exc
         finally:
             if server is not None:

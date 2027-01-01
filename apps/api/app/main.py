@@ -45,6 +45,25 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 
+@app.middleware("http")
+async def catch_unhandled_errors(request: Request, call_next):
+    # Runs inside CORSMiddleware so unexpected 500s still carry CORS headers
+    # and the browser shows the real error message instead of a CORS block.
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception("unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The Mirex API hit an internal error. Check the API logs.",
+                }
+            },
+        )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.web_origins,

@@ -163,3 +163,21 @@ Remaining work is production provisioning for mirex.vfinite.com, not application
 6. Deploy API + web (Dockerfiles / infra/docker-compose.yml provided; Docker was unavailable on the build machine), bootstrap the first platform_admin via app.security.hash_password, and smoke-test real R2, Google OAuth and SMTP.
 If the user instead asks for code changes, work on a branch, preserve all invariants in AGENTS.md (zero cashback custody, tenant isolation, no raw images in Postgres, dry-run-first sheet sync, immutable ledger, no fake completeness), update all four continuity files (docs/HANDOFF.md, docs/STATE.json, docs/FILE_MAP.md, docs/CHANGELOG_AGENTS.md) after each milestone, and re-run the listed verification commands.
 ```
+
+---
+
+## Production blockers (2027-01-01)
+
+Live API `https://mirex.onrender.com` fails login because of two Render Environment values (no code change can fix these):
+
+1. `DATABASE_URL` has no password. `/health` returns 503 with `fe_sendauth: no password supplied`. Set the full Neon URL:
+   `postgresql://neondb_owner:<password>@ep-purple-hill-bsxue1t3-pooler.c-7.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+   (no quotes, no line breaks). Then open `https://mirex.onrender.com/health` and confirm `"database":"ok"`.
+2. `GOOGLE_REDIRECT_URI` is a typo: live `/api/auth/config` shows `ttps://mirex.vfinite.com/auth/buyer/google/callback`. Set it to `https://mirex.vfinite.com/auth/google/callback` and add the same URI to Google Cloud Console Authorized redirect URIs.
+
+Code hardening in this pass: unhandled exceptions in `apps/api/app/main.py` now return 500 JSON with CORS headers (middleware `catch_unhandled_errors` inside CORSMiddleware), so the browser shows the real error instead of a CORS block. Redeploy the API on Render after fixing env values.
+
+### Email OTP 502 on production (2027-01-01)
+- Live `/health` is 200 and DB is ok. `POST /api/auth/buyer/email-otp/request` returns 502 `EMAIL_DELIVERY_FAILED` (SMTP send failed on Render).
+- Local `.env` SMTP (`smtp.hostinger.com`, 465, secure=true, `hello@vfinite.com`, from `no-reply@vfinite.com`) logs in and sends OK. So check Render env: `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=hello@vfinite.com`, `SMTP_PASS` = real Hostinger mailbox password (no quotes/spaces/newlines), `SMTP_FROM=no-reply@vfinite.com`.
+- New: `SmtpOtpSender` logs the SMTP error (no password) as `SMTP OTP delivery failed (...)` in Render logs after redeploy.
