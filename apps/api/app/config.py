@@ -148,6 +148,11 @@ class Settings(BaseSettings):
     @property
     def web_origins(self) -> list[str]:
         origins = [o.strip().rstrip("/") for o in self.web_origin.split(",") if o.strip()]
+        # Canonical production web origin. Always allowed so a missing or stale
+        # WEB_ORIGIN env value on a host cannot block browser API calls.
+        for canonical in ("https://mirex.vfinite.com", "https://www.mirex.vfinite.com"):
+            if canonical not in origins:
+                origins.append(canonical)
         # Convenience for local dev where both localhost and 127.0.0.1 may be used.
         if not self.is_production:
             for extra in ("http://localhost:3000", "http://127.0.0.1:3000"):

@@ -201,6 +201,7 @@
     "b2_bucket_cors_fix": "B2 native CORS rule mirex-web-proofs allows s3_put/s3_get/s3_head + b2 uploads from localhost:3000, localhost:3100, 127.0.0.1:3000/3100, https://mirex.vfinite.com; probe: preflight OPTIONS 200 with ACAO and presigned PUT 200",
     "stage_bucketed_verification_queue": "API queue returns pending_stages; queue tabs (needs_action, order, review, final_no_return, seller_feedback, appeals, payouts, all); inspector splits pending proofs from reviewed history; pytest queue subset 13 passed; tsc exit 0; next build 20 routes; Playwright desktop 5 passed + mobile 5 passed",
     "login_cors_host_fix": "Chrome probe: /api/auth/config 200 on localhost/127.0.0.1/10.115.245.19 at ports 3000+3100; admin login on 127.0.0.1:3100 -> /admin with /api/auth/me 200; tsc exit 0; pytest 69 passed",
+    "prod_cors_and_health_fix": "GET /health now aliases /api/health; web_origins always includes https://mirex.vfinite.com and https://www.mirex.vfinite.com in addition to WEB_ORIGIN; pytest health test passed (1), test_units 26 passed; Render must redeploy this commit for the change to take effect",
     "logo_integration": "Supplied Mirex logo processed into public/mirex-mark-{ink,cream,yellow}.png (128x139), wordmark-{ink,cream}.png (480x111), full-{ink,cream}.png (600x515) + app/icon.png; rendered across landing header/footer, login desktop+mobile, BuyerHeader, mediator/admin sidebars+mobile headers, Google callback, invite join; Playwright all images loaded (naturalWidth>0), zero console errors; tsc exit 0; next build 20 routes",
     "footer_wordmark": "Site-blended poster footer: giant Archivo Black cream MIREX aligned to max-w-6xl content grid (desktop 169..1271, mobile 356px) and flex-centered (720/720, 195/195); 7 site-palette stickers (blue triangle, coral pills, sunflower googly-eye circle, leaf starburst, cream pricing, blue how-it-works) with cream borders and Plus Jakarta Sans 800 labels; brand row mirrors header logo; pop-in + eye-glance animations; scrollWidth === innerWidth; next build 20 routes + typecheck passed",
     "pytest_security": "19 passed, 1 warning in 57.72s",
@@ -226,6 +227,6 @@
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2026-12-31T22:05:00Z",
-  "last_agent_harness": "Kilo Code / deepseek-v4.1-flash:free (Lead Orchestrator executing SUBAGENT-ARCH, SUBAGENT-FE, SUBAGENT-QA, SUBAGENT-OPS passes)"
+  "last_updated_utc": "2027-01-01T00:05:00Z",
+  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (SUBAGENT-BE fix pass)"
 }

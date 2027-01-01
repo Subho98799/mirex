@@ -79,6 +79,7 @@ async def invalid_transition_handler(request: Request, exc: InvalidTransition):
     )
 
 
+@app.get("/health", tags=["meta"], include_in_schema=False)
 @app.get("/api/health", tags=["meta"])
 def health():
     try:
