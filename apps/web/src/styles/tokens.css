@@ -533,6 +533,13 @@ table {
 }
 
 /* ——— Scrollbars ————————————————————————————————————————————— */
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
 ::-webkit-scrollbar {
   width: 11px;
   height: 11px;

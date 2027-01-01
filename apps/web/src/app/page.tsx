@@ -13,6 +13,8 @@ import {
   Lock,
   Mail,
   MessageCircle,
+  Minus,
+  Plus,
   ReceiptText,
   ShieldCheck,
   Sparkles,
@@ -356,6 +358,7 @@ export default function LandingPage() {
 
   const wordmarkRef = useRef<HTMLDivElement>(null);
   const [wordmarkLive, setWordmarkLive] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
     const node = wordmarkRef.current;
@@ -552,7 +555,7 @@ export default function LandingPage() {
         {/* For mediators */}
         <section id="for-mediators" className="scroll-mt-24 border-b-[1.5px] border-[var(--ink)] bg-[var(--ink)] text-[#fffbf0]">
           <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
               <div className="lg:sticky lg:top-28">
                 <span className="sticker rotate-[2deg] !bg-[var(--yellow)] !text-[var(--ink)]">Built for scale</span>
                 <h2 className="mt-6 max-w-xl text-[34px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[46px]">
@@ -587,25 +590,39 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {CAPABILITIES.map((cap) => {
-                  const Icon = cap.icon;
-                  return (
-                    <div
-                      key={cap.title}
-                      className="rounded-2xl border-[1.5px] border-[var(--ink)] bg-[var(--canvas)] p-5 text-[var(--ink)] shadow-[4px_4px_0_var(--accent)] transition-transform hover:-translate-y-0.5"
-                    >
-                      <span
-                        className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[var(--ink)] text-white"
-                        style={{ background: cap.color }}
-                      >
-                        <Icon size={18} strokeWidth={2} />
-                      </span>
-                      <h3 className="mt-4 text-[17px] font-extrabold tracking-[-0.025em]">{cap.title}</h3>
-                      <p className="mt-2 text-[13px] font-medium leading-6 text-[var(--ink-secondary)]">{cap.body}</p>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0 sm:contents">
+                  <p className="flex items-center justify-end gap-1.5 font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-[#fffbf0]/50 sm:hidden">
+                    Swipe the stack
+                    <ArrowRight size={12} strokeWidth={2.2} />
+                  </p>
+                  <div className="scrollbar-hide -mx-4 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 pt-1 sm:mx-0 sm:contents">
+                    {CAPABILITIES.map((cap, idx) => {
+                      const Icon = cap.icon;
+                      return (
+                        <div
+                          key={cap.title}
+                          className="relative flex w-[72vw] max-w-[282px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border-[1.5px] border-[var(--ink)] bg-[var(--ink)] p-5 text-[#fffbf0] shadow-[4px_4px_0_var(--accent)] sm:w-auto sm:max-w-none sm:shrink sm:rounded-2xl sm:bg-[var(--canvas)] sm:p-5 sm:text-[var(--ink)] sm:shadow-[4px_4px_0_var(--accent)] sm:transition-transform sm:hover:-translate-y-0.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[var(--ink)] text-white"
+                              style={{ background: cap.color }}
+                            >
+                              <Icon size={18} strokeWidth={2} />
+                            </span>
+                            <span className="font-mono text-[11px] font-bold tabular-nums tracking-[0.16em] text-[#fffbf0]/45 sm:hidden">
+                              0{idx + 1} / 04
+                            </span>
+                          </div>
+                          <div className="my-4 border-t border-dashed border-[#fffbf0]/20 sm:hidden" aria-hidden="true" />
+                          <h3 className="text-[17px] font-extrabold tracking-[-0.025em] sm:mt-4">{cap.title}</h3>
+                          <p className="mt-2 text-[13px] font-medium leading-6 text-[#fffbf0]/70 sm:text-[var(--ink-secondary)]">{cap.body}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div className="flex flex-col gap-4 rounded-2xl border-[1.5px] border-[var(--ink)] !bg-[var(--yellow)] p-5 text-[var(--ink)] shadow-[4px_4px_0_var(--red)] sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3">
@@ -647,8 +664,12 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
-              <div className="flex flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--blue-deep)] p-6 text-white shadow-[5px_5px_0_var(--ink)] md:rotate-[-1deg]">
+            <p className="mt-9 flex items-center justify-center gap-1.5 font-mono text-2xs font-semibold uppercase tracking-[0.14em] text-[var(--ink-muted)] md:hidden">
+              Swipe the cards
+              <ArrowRight size={12} strokeWidth={2.2} />
+            </p>
+            <div className="scrollbar-hide mx-auto mt-2 flex max-w-5xl snap-x snap-mandatory items-stretch overflow-x-auto px-7 py-6 scroll-px-7 md:mt-12 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:py-0">
+              <div className="relative z-10 -ml-0 flex w-[76vw] max-w-[320px] shrink-0 -rotate-3 snap-center flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--blue-deep)] p-6 text-white shadow-[5px_5px_0_var(--ink)] md:z-auto md:ml-0 md:w-auto md:max-w-none md:rotate-[-1deg]">
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white/75">Per verified deal</div>
                 <div className="mt-4 font-mono text-[42px] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[48px]">₹3–₹5</div>
                 <div className="mt-4 text-[13.5px] font-medium leading-6 text-white/85">
@@ -656,7 +677,7 @@ export default function LandingPage() {
                 </div>
                 <div className="hand mt-5 text-[22px] leading-none text-[var(--yellow)]">only when a deal clears</div>
               </div>
-              <div className="flex flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-6 shadow-[5px_5px_0_var(--ink)] md:rotate-[0.6deg]">
+              <div className="relative z-20 -ml-7 flex w-[76vw] max-w-[320px] shrink-0 rotate-2 snap-center flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-6 shadow-[5px_5px_0_var(--ink)] md:z-auto md:ml-0 md:w-auto md:max-w-none md:rotate-[0.6deg]">
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Fixed monthly</div>
                 <div className="mt-4 font-mono text-[42px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[var(--ink)] sm:text-[48px]">₹0</div>
                 <div className="mt-4 text-[13.5px] font-medium leading-6 text-[var(--ink-secondary)]">
@@ -664,7 +685,7 @@ export default function LandingPage() {
                 </div>
                 <div className="hand mt-5 text-[22px] leading-none text-[var(--red)]">no surprise invoices</div>
               </div>
-              <div className="flex flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--status-paid-bg)] p-6 shadow-[5px_5px_0_var(--ink)] md:rotate-[-0.6deg]">
+              <div className="relative z-30 -ml-7 flex w-[76vw] max-w-[320px] shrink-0 -rotate-2 snap-center flex-col rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--status-paid-bg)] p-6 shadow-[5px_5px_0_var(--ink)] md:z-auto md:ml-0 md:w-auto md:max-w-none md:rotate-[-0.6deg]">
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--status-paid)]">Pilot</div>
                 <div className="mt-4 font-mono text-[42px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[var(--ink)] sm:text-[48px]">Free</div>
                 <div className="mt-4 text-[13.5px] font-medium leading-6 text-[var(--ink-secondary)]">
@@ -705,18 +726,55 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
-              {FAQS.map((item) => (
-                <article
-                  key={item.q}
-                  className="rounded-[20px] border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-6 shadow-[4px_4px_0_var(--ink)]"
-                >
-                  <h3 className="text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-[var(--ink)]">
-                    {item.q}
-                  </h3>
-                  <p className="mt-3 text-[13.5px] font-medium leading-6 text-[var(--ink-secondary)]">{item.a}</p>
-                </article>
-              ))}
+            <div className="mx-auto mt-12 flex max-w-3xl flex-col gap-3">
+              {FAQS.map((item, idx) => {
+                const open = openFaq === idx;
+                return (
+                  <article
+                    key={item.q}
+                    className={`overflow-hidden rounded-[20px] border-[1.5px] border-[var(--ink)] transition-colors ${
+                      open ? "bg-[var(--elevated)] shadow-[5px_5px_0_var(--ink)]" : "bg-[var(--surface)] shadow-[3px_3px_0_var(--ink)]"
+                    }`}
+                  >
+                    <h3 className="m-0">
+                      <button
+                        type="button"
+                        id={`faq-button-${idx}`}
+                        aria-expanded={open}
+                        aria-controls={`faq-panel-${idx}`}
+                        onClick={() => setOpenFaq(open ? null : idx)}
+                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
+                        data-testid={`faq-toggle-${idx}`}
+                      >
+                        <span className="text-[16px] font-extrabold leading-snug tracking-[-0.02em] text-[var(--ink)] sm:text-[18px]">
+                          {item.q}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--ink)] text-[var(--ink)] transition-colors ${
+                            open ? "bg-[var(--yellow)]" : "bg-[var(--canvas)]"
+                          }`}
+                        >
+                          {open ? <Minus size={15} strokeWidth={2.6} /> : <Plus size={15} strokeWidth={2.6} />}
+                        </span>
+                      </button>
+                    </h3>
+                    <div
+                      id={`faq-panel-${idx}`}
+                      role="region"
+                      aria-labelledby={`faq-button-${idx}`}
+                      aria-hidden={!open}
+                      className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+                        open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="px-5 pb-5 text-[13.5px] font-medium leading-6 text-[var(--ink-secondary)] sm:px-6">{item.a}</p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
