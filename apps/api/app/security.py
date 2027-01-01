@@ -177,6 +177,12 @@ def principal_from_claims(payload: dict[str, Any]) -> Principal | None:
         return None
 
 
+def cookie_samesite(secure: bool) -> str:
+    # The web app (mirex.vfinite.com) and API (mirex.onrender.com) are different sites.
+    # Cross-site fetches need SameSite=None with Secure; plain HTTP local dev keeps Lax.
+    return "none" if secure else "lax"
+
+
 def set_session_cookie(response: Response, token: str) -> None:
     settings = get_settings()
     response.set_cookie(
@@ -185,14 +191,20 @@ def set_session_cookie(response: Response, token: str) -> None:
         max_age=settings.session_ttl_minutes * 60,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=cookie_samesite(settings.cookie_secure),
         path="/",
     )
 
 
 def clear_session_cookie(response: Response) -> None:
     settings = get_settings()
-    response.delete_cookie(key=settings.cookie_name, path="/", httponly=True, samesite="lax")
+    response.delete_cookie(
+        key=settings.cookie_name,
+        path="/",
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite=cookie_samesite(settings.cookie_secure),
+    )
 
 
 # ---------------------------------------------------------------------------

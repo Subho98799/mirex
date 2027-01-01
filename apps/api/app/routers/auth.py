@@ -15,6 +15,7 @@ from ..errors import api_error
 from ..security import (
     Principal,
     clear_session_cookie,
+    cookie_samesite,
     create_access_token,
     generate_otp,
     hash_otp,
@@ -432,7 +433,7 @@ def google_start(next: str | None = None):
         max_age=600,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=cookie_samesite(settings.cookie_secure),
         path="/",
     )
     return resp

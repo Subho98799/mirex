@@ -48,6 +48,44 @@ function resolveApiBase(): string {
 
 export const API_BASE = resolveApiBase();
 
+// The API lives on a different site (mirex.onrender.com) than the web app
+// (mirex.vfinite.com). Some browsers drop cross-site cookies, so we also keep
+// the session token and send it as a Bearer header. The HttpOnly cookie stays
+// as the primary session and for Google OAuth redirects.
+const TOKEN_KEY = "mirex_access_token";
+
+function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredToken(token: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // Storage can be blocked (private mode); the HttpOnly cookie still works.
+  }
+}
+
+export function apiAuthHeaders(): Record<string, string> {
+  const token = getStoredToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function clearStoredToken(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -102,6 +140,10 @@ export interface RequestOptions {
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method || "GET").toUpperCase();
   const headers: Record<string, string> = { ...(options.headers || {}) };
+  const token = getStoredToken();
+  if (token && !Object.keys(headers).some((h) => h.toLowerCase() === "authorization")) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   let body: BodyInit | undefined;
   if (options.body instanceof FormData) {
     body = options.body;
@@ -128,6 +170,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     if ((err as Error).name === "AbortError") throw err;
     throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the Mirex API. Is it running?");
   }
+  if (res.status === 401) clearStoredToken();
   const contentType = res.headers.get("content-type") || "";
   const data: unknown = contentType.includes("application/json") ? await res.json().catch(() => null) : await res.text();
   if (!res.ok) throw parseError(res.status, data);
@@ -150,24 +193,37 @@ export interface OtpRequestResponse {
   dev_otp?: string;
 }
 
+function rememberSession(res: AuthResponse): AuthResponse {
+  if (res.access_token) setStoredToken(res.access_token);
+  return res;
+}
+
 export const authApi = {
   config: () => get<AuthConfig>("/api/auth/config"),
   // Dormant phone/SMS OTP (503 SMS_OTP_DISABLED unless AUTH_ENABLE_SMS_OTP=true).
   requestOtp: (phone: string) => post<OtpRequestResponse>("/api/auth/buyer/otp/request", { phone }),
   verifyOtp: (phone: string, code: string, displayName?: string) =>
-    post<AuthResponse>("/api/auth/buyer/otp/verify", { phone, code, display_name: displayName || undefined }),
+    post<AuthResponse>("/api/auth/buyer/otp/verify", { phone, code, display_name: displayName || undefined }).then(rememberSession),
   // ₹0 fallback: Email OTP via Hostinger SMTP.
   requestEmailOtp: (email: string) => post<OtpRequestResponse>("/api/auth/buyer/email-otp/request", { email }),
   verifyEmailOtp: (email: string, code: string, displayName?: string) =>
-    post<AuthResponse>("/api/auth/buyer/email-otp/verify", { email, code, display_name: displayName || undefined }),
+    post<AuthResponse>("/api/auth/buyer/email-otp/verify", { email, code, display_name: displayName || undefined }).then(rememberSession),
   // Primary: Google OAuth (ID token credential or authorization code).
   googleLogin: (payload: { credential?: string; code?: string; state?: string }) =>
-    post<AuthResponse>("/api/auth/buyer/google", payload),
+    post<AuthResponse>("/api/auth/buyer/google", payload).then(rememberSession),
   updateBuyerProfile: (payload: { display_name?: string; whatsapp_number?: string | null }) =>
-    patch<{ buyer: NonNullable<AuthResponse["buyer"]>; principal: Principal; access_token: string }>("/api/auth/buyer/profile", payload),
-  mediatorLogin: (email: string, password: string) => post<AuthResponse>("/api/auth/mediator/login", { email, password }),
-  adminLogin: (email: string, password: string) => post<AuthResponse>("/api/auth/admin/login", { email, password }),
-  logout: () => post<{ ok: boolean }>("/api/auth/logout"),
+    patch<{ buyer: NonNullable<AuthResponse["buyer"]>; principal: Principal; access_token: string }>("/api/auth/buyer/profile", payload).then((res) => {
+      if (res.access_token) setStoredToken(res.access_token);
+      return res;
+    }),
+  mediatorLogin: (email: string, password: string) =>
+    post<AuthResponse>("/api/auth/mediator/login", { email, password }).then(rememberSession),
+  adminLogin: (email: string, password: string) =>
+    post<AuthResponse>("/api/auth/admin/login", { email, password }).then(rememberSession),
+  logout: () => {
+    clearStoredToken();
+    return post<{ ok: boolean }>("/api/auth/logout");
+  },
   me: () => get<Principal>("/api/auth/me"),
 };
 

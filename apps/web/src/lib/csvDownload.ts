@@ -1,4 +1,4 @@
-import { API_BASE, ApiError } from "./api";
+import { API_BASE, ApiError, apiAuthHeaders } from "./api";
 
 function filenameFromDisposition(header: string | null, fallback: string): string {
   if (!header) return fallback;
@@ -7,7 +7,7 @@ function filenameFromDisposition(header: string | null, fallback: string): strin
 }
 
 export async function downloadCsv(path: string, fallbackFilename = "mirex-export.csv"): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, { credentials: "include", cache: "no-store" });
+  const res = await fetch(`${API_BASE}${path}`, { credentials: "include", cache: "no-store", headers: apiAuthHeaders() });
   if (!res.ok) {
     let code = "DOWNLOAD_FAILED";
     let message = `Export failed (${res.status})`;

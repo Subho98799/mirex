@@ -192,3 +192,8 @@ Chronological log of sub-agent passes. Newest entries at the bottom. `harness_mo
 - **Summary:** Removed the always-visible dev hint under the email OTP field (it mentioned OTP_DEV_MODE and SMTP_* in production). Replaced it with "Enter the 6-digit code we sent to your email." Made Display name mandatory in both email and SMS OTP verify forms: removed "(optional)", added `required`, and added a validation message. Updated the E2E login helper to always fill a display name.
 - **Files touched:** `apps/web/src/app/login/page.tsx`, `tests/e2e/mirex_flows.spec.ts`, `docs/CHANGELOG_AGENTS.md`.
 - **Tests run:** `npx tsc --noEmit` exit 0. E2E not run.
+
+## 2027-01-01T07:05:00Z — SUBAGENT-BE + SUBAGENT-FE — Fix cross-site session drop after buyer login
+- **Summary:** Cause: web is on `mirex.vfinite.com` and API on `mirex.onrender.com`. Session cookie was `SameSite=Lax`, so the browser did not send it on cross-site API calls. `/api/auth/me` returned 401 and pages redirected to `/login?next=/deals`. Fix: (1) Backend sets session and OAuth state cookies with `SameSite=None; Secure` when `COOKIE_SECURE=true` (production), keeping `Lax` for local HTTP dev; logout clears with matching attributes. (2) Frontend stores `access_token` in localStorage after login and sends `Authorization: Bearer` on API calls and CSV downloads as a fallback when third-party cookies are blocked; clears it on 401 and logout.
+- **Files touched:** `apps/api/app/security.py`, `apps/api/app/routers/auth.py`, `apps/web/src/lib/api.ts`, `apps/web/src/lib/csvDownload.ts`, `docs/CHANGELOG_AGENTS.md`.
+- **Tests run:** `pytest apps/api/tests/test_auth_modes.py -q` → 11 passed; `npx tsc --noEmit` exit 0. Live browser login not tested.
