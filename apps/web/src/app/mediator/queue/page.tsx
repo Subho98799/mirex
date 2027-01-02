@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, ChevronDown, Copy, Fingerprint, ImageIcon, Loader2, MessageSquareWarning, Search, ShieldAlert, Wallet } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, CheckCircle2, ChevronDown, Copy, Fingerprint, ImageIcon, Layers, Loader2, MessageSquareWarning, Search, ShieldAlert, Wallet } from "lucide-react";
 import type { DedupFlags, Proof, ProofRequirements, ProofStage } from "@contracts/types";
 import { errorMessage, mediatorApi, type QueueItem } from "@/lib/api";
 import { formatBytes } from "@/lib/imageCompress";
@@ -185,6 +186,7 @@ export default function MediatorQueuePage() {
   const [search, setSearch] = useState("");
   const [campaignFilter, setCampaignFilter] = useState("");
   const [bucket, setBucket] = useState<QueueBucket>("needs_action");
+  const [queryApplied, setQueryApplied] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -227,6 +229,17 @@ export default function MediatorQueuePage() {
       setSelectedId((firstAction || scoped[0]).id);
     }
   }, [scoped, selectedId]);
+
+  useEffect(() => {
+    if (queryApplied || !data) return;
+    const params = new URLSearchParams(window.location.search);
+    const orderParam = params.get("order");
+    const campaignParam = params.get("campaign");
+    if (campaignParam && campaigns.some((c) => c.id === campaignParam)) setCampaignFilter(campaignParam);
+    if (orderParam || campaignParam) setBucket("all");
+    if (orderParam) setSelectedId(orderParam);
+    setQueryApplied(true);
+  }, [queryApplied, data, campaigns]);
 
   const selected = scoped.find((q) => q.id === selectedId) || null;
 
@@ -522,9 +535,14 @@ export default function MediatorQueuePage() {
             Open a deal to see its order form, review and rating, and refund status in one place. Export the order-form sheet or the completed review sheet as CSV to send to the seller.
           </p>
         </div>
-        <button type="button" className="btn btn-sm" onClick={() => void reloadAll()}>
-          Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/mediator/submissions" className="btn btn-sm">
+            <Layers size={13} strokeWidth={1.5} /> Browse by campaign & seller
+          </Link>
+          <button type="button" className="btn btn-sm" onClick={() => void reloadAll()}>
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error ? (

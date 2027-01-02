@@ -267,3 +267,10 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 - `apps/web/src/app/admin/mediators/page.tsx` — shows owner email under mediator name; search includes it.
 - `apps/web/src/app/mediator/page.tsx` — new "Workspace & invite" card with workspace name, signed-in staff email, role, buyer invite code and copy-invite-link button (`workspace-invite-code`, `workspace-email`, `copy-invite-code`).
 - `apps/api/tests/test_workflows.py` — asserts `/api/auth/me` returns staff email + mediator invite code and admin mediator list returns `owner_email`.
+
+## 13. 2027-01-02 — Mediator Submissions browser (campaign → seller → orders)
+
+- `apps/web/src/app/mediator/submissions/page.tsx` **[NEW]** — campaign cards first; inside a campaign, orders are grouped into seller cards. Order rows show marketplace ID, buyer, status, paid/refund amounts, ordered date and pending proof count. Clicking an order opens a drawer with full order details, uploaded proofs (stage, status, preview, note), and a "Review in queue" link. Supports order/buyer search inside a campaign.
+- `apps/web/src/app/mediator/layout.tsx` — added "Submissions" nav item.
+- `apps/web/src/app/mediator/page.tsx` — overview shortcuts include Submissions.
+- `apps/web/src/app/mediator/queue/page.tsx` — added "Browse by campaign & seller" link and `?order=` / `?campaign=` deep-link support to preselect a deal/campaign.

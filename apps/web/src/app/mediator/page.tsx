@@ -244,6 +244,7 @@ export default function MediatorOverviewPage() {
             <div className="mt-3 grid gap-2">
               {[
                 { href: "/mediator/campaigns", label: "Campaigns & slot approvals", icon: Megaphone, color: "#4285f4" },
+                { href: "/mediator/submissions", label: "Submissions by campaign & seller", icon: ListChecks, color: "#7c3aed" },
                 { href: "/mediator/queue", label: "Proof verification queue", icon: ListChecks, color: "#ea4335" },
                 { href: "/mediator/followups", label: "Due-Today WhatsApp follow-ups", icon: MessageCircle, color: "#34a853" },
                 { href: "/mediator/import", label: "Sheet-to-portal payout import", icon: FileSpreadsheet, color: "#fbbc05" },

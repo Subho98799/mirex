@@ -248,3 +248,8 @@ Chronological log of sub-agent passes. Newest entries at the bottom. `harness_mo
 - Summary: Mediator overview now shows a Workspace & invite card with workspace name, signed-in email, role, buyer invite code, and copy-link button. Admin mediators list shows owner email alongside invite code.
 - Files touched: `apps/api/app/routers/admin.py`, `packages/contracts/src/types.ts`, `apps/web/src/app/admin/mediators/page.tsx`, `apps/web/src/app/mediator/page.tsx`, `apps/api/tests/test_workflows.py`, docs.
 - Tests run: `pytest apps/api/tests/test_workflows.py -q` (15 passed); `npx tsc --noEmit`; `npm run build` (success).
+
+## 2027-01-02T12:40:00Z — SUBAGENT-FE — Add mediator Submissions browser grouped by campaign and seller
+- Summary: New `/mediator/submissions` page shows campaign cards with order/action/pending proof counts. Inside each campaign, orders are grouped by seller and each order opens a detail drawer with order fields and all uploaded proofs. Added sidebar link, overview shortcut, queue link, and queue query-param deep links (`order`, `campaign`).
+- Files touched: `apps/web/src/app/mediator/submissions/page.tsx` (new), `apps/web/src/app/mediator/layout.tsx`, `apps/web/src/app/mediator/page.tsx`, `apps/web/src/app/mediator/queue/page.tsx`, docs.
+- Tests run: `npx tsc --noEmit`; `npm run build` (success, route `/mediator/submissions` built). UI not visually checked in a browser.

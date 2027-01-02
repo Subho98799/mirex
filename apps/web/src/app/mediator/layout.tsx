@@ -8,6 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   LayoutDashboard,
+  Layers,
   ListChecks,
   LogOut,
   Megaphone,
@@ -22,6 +23,7 @@ import StatusPill from "@/components/ui/StatusPill";
 
 const NAV = [
   { href: "/mediator", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/mediator/submissions", label: "Submissions", icon: Layers, exact: false },
   { href: "/mediator/campaigns", label: "Campaigns", icon: Megaphone, exact: false },
   { href: "/mediator/queue", label: "Verification Queue", icon: ListChecks, exact: false },
   { href: "/mediator/followups", label: "Follow-Ups", icon: MessageCircle, exact: false },
