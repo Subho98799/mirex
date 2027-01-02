@@ -255,3 +255,7 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 - `apps/web/src/app/mediator/campaigns/page.tsx` — refund is read-only auto (MRP − user net cost); return window input removed; seller is a text input with datalist suggestions; platform select + custom input when Other; new review type options; product link (required), review timeline min/max days, optional refund timeline fields.
 - `apps/web/src/app/deals/page.tsx` — buyer deal rows and request drawer show product link and review/refund timelines instead of return window.
 - `apps/web/src/app/orders/[id]/page.tsx` — buyer order detail shows review timeline, refund timeline, and product link.
+
+## 11. 2027-01-02 — Root tsconfig for Playwright config/E2E
+
+- `tsconfig.json` **[NEW]** — covers `playwright.config.ts` and `tests/e2e/**/*.ts` with Node types, bundler module resolution, strict, noEmit. Fixes editor TypeScript red lines at repo root (there was no root tsconfig; only `apps/web` had one).
