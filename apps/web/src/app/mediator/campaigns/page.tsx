@@ -1,18 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Power, SlidersHorizontal, Trash2 } from "lucide-react";
 import type { CustomFieldDef, MediatorCampaign, MediatorSlotRequest, ProofRequirements } from "@contracts/types";
 import { mediatorApi, errorMessage } from "@/lib/api";
-import { formatDate, formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS, rupeesToPaise } from "@/lib/format";
+import { formatDate, formatPaise, paiseToInput, PLATFORM_LABELS, REVIEW_TYPE_LABELS, reviewTimelineText, rupeesToPaise } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { useMediator } from "@/components/MediatorContext";
 import LedgerTable, { type LedgerColumn } from "@/components/ui/LedgerTable";
 import SlideDrawer from "@/components/ui/SlideDrawer";
 import StatusPill from "@/components/ui/StatusPill";
 
-const PLATFORMS = ["amazon", "flipkart", "nykaa", "blinkit", "zepto", "myntra", "other"];
-const REVIEW_TYPES = ["rating", "text", "image", "video", "exchange"];
+const PLATFORMS = ["amazon", "myntra", "flipkart", "blinkit", "zepto", "snapdeal", "nykaa", "other"];
+const REVIEW_TYPES = ["order_only", "image", "text", "video", "rating", "negative_review", "one_star", "exchange"];
 
 const DEFAULT_PROOF_REQUIREMENTS: ProofRequirements = {
   order: { enabled: true, required: true },
@@ -69,32 +69,29 @@ export default function MediatorCampaignsPage() {
   const [toggleError, setToggleError] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [sellerId, setSellerId] = useState("");
+  const [sellerName, setSellerName] = useState("");
   const [title, setTitle] = useState("");
   const [platform, setPlatform] = useState("amazon");
+  const [customPlatform, setCustomPlatform] = useState("");
   const [reviewType, setReviewType] = useState("image");
   const [mrp, setMrp] = useState("1999");
   const [userLess, setUserLess] = useState("499");
-  const [refund, setRefund] = useState("1500");
-  const [windowDays, setWindowDays] = useState("30");
+  const [productLink, setProductLink] = useState("");
+  const [reviewMinDays, setReviewMinDays] = useState("");
+  const [reviewMaxDays, setReviewMaxDays] = useState("");
+  const [refundTimeline, setRefundTimeline] = useState("");
   const [totalSlots, setTotalSlots] = useState("10");
   const [rulesText, setRulesText] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  const refundAuto = paiseToInput(Math.max(0, rupeesToPaise(mrp) - rupeesToPaise(userLess)));
 
   const [fieldsCampaign, setFieldsCampaign] = useState<MediatorCampaign | null>(null);
   const [fieldDrafts, setFieldDrafts] = useState<FieldDraft[]>([]);
   const [proofReq, setProofReq] = useState<ProofRequirements | null>(null);
   const [fieldsBusy, setFieldsBusy] = useState(false);
   const [fieldsError, setFieldsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!sellerId && data?.sellers.length) setSellerId(data.sellers[0].id);
-  }, [data, sellerId]);
-
-  useEffect(() => {
-    if (createOpen && !sellerId && data?.sellers.length) setSellerId(data.sellers[0].id);
-  }, [createOpen, sellerId, data]);
 
   const decide = async (slotId: string, decision: "approve" | "reject") => {
     setBusySlot(slotId);
@@ -130,24 +127,52 @@ export default function MediatorCampaignsPage() {
     setRulesText("");
     setMrp("1999");
     setUserLess("499");
-    setRefund("1500");
-    setWindowDays("30");
     setTotalSlots("10");
     setPlatform("amazon");
+    setCustomPlatform("");
     setReviewType("image");
-    if (data?.sellers.length) setSellerId(data.sellers[0].id);
+    setSellerName("");
+    setProductLink("");
+    setReviewMinDays("");
+    setReviewMaxDays("");
+    setRefundTimeline("");
     setCreateOpen(true);
   };
 
   const createCampaign = async (e: FormEvent) => {
     e.preventDefault();
-    if (!sellerId) {
-      setCreateError("Create a seller first.");
+    const seller = sellerName.trim();
+    if (!seller) {
+      setCreateError("Enter the seller or brand name.");
+      return;
+    }
+    const platformValue = platform === "other" ? customPlatform.trim() : platform;
+    if (platformValue.length < 2) {
+      setCreateError("Enter the platform name.");
+      return;
+    }
+    const link = productLink.trim();
+    if (!link) {
+      setCreateError("Enter the product link.");
       return;
     }
     const mrpPaise = rupeesToPaise(mrp);
     const lessPaise = rupeesToPaise(userLess);
-    const refundPaise = rupeesToPaise(refund);
+    const refundPaise = Math.max(0, mrpPaise - lessPaise);
+    const minDays = reviewMinDays.trim() === "" ? null : Number(reviewMinDays);
+    const maxDays = reviewMaxDays.trim() === "" ? null : Number(reviewMaxDays);
+    if (minDays !== null && (!Number.isInteger(minDays) || minDays < 0)) {
+      setCreateError("Review timeline min days must be a whole number of 0 or more.");
+      return;
+    }
+    if (maxDays !== null && (!Number.isInteger(maxDays) || maxDays < 0)) {
+      setCreateError("Review timeline max days must be a whole number of 0 or more.");
+      return;
+    }
+    if (minDays !== null && maxDays !== null && maxDays < minDays) {
+      setCreateError("Max review days must be equal to or greater than min days.");
+      return;
+    }
     const slots = Number(totalSlots);
     if (mrpPaise <= 0 || refundPaise <= 0 || !Number.isInteger(slots) || slots < 1) {
       setCreateError("Enter valid positive amounts and at least one slot.");
@@ -157,14 +182,18 @@ export default function MediatorCampaignsPage() {
     setCreateError(null);
     try {
       await mediatorApi.createCampaign({
-        seller_id: sellerId,
+        seller_name: seller,
         title: title.trim(),
-        platform,
+        platform: platformValue,
         review_type: reviewType,
         mrp_paise: mrpPaise,
         user_less_paise: lessPaise,
         refund_paise: refundPaise,
-        return_window_days: Number(windowDays) || 30,
+        return_window_days: 30,
+        product_link: link,
+        review_min_days: minDays,
+        review_max_days: maxDays,
+        refund_timeline: refundTimeline.trim() || undefined,
         total_slots: slots,
         rules_text: rulesText.trim() || undefined,
       });
@@ -326,7 +355,8 @@ export default function MediatorCampaignsPage() {
         <div>
           <div className="text-[13px] font-medium">{c.title}</div>
           <div className="text-2xs text-[var(--ink-muted)]">
-            {PLATFORM_LABELS[c.platform] || c.platform} · {REVIEW_TYPE_LABELS[c.review_type] || c.review_type} · {c.return_window_days}-day window
+            {PLATFORM_LABELS[c.platform] || c.platform} · {REVIEW_TYPE_LABELS[c.review_type] || c.review_type}
+            {reviewTimelineText(c.review_min_days, c.review_max_days) ? ` · ${reviewTimelineText(c.review_min_days, c.review_max_days)}` : ""}
           </div>
         </div>
       ),
@@ -505,24 +535,39 @@ export default function MediatorCampaignsPage() {
           ) : null}
           <div>
             <label htmlFor="c-seller" className="eyebrow mb-1.5 block">
-              Seller
+              Seller / brand name
             </label>
-            <select id="c-seller" data-testid="campaign-seller" value={sellerId} onChange={(e) => setSellerId(e.target.value)} className="w-full" required>
-              <option value="" disabled>
-                Select seller…
-              </option>
+            <input
+              id="c-seller"
+              data-testid="campaign-seller"
+              list="seller-suggestions"
+              required
+              minLength={1}
+              maxLength={160}
+              value={sellerName}
+              onChange={(e) => setSellerName(e.target.value)}
+              placeholder="e.g. Lumen Commerce"
+              className="w-full"
+            />
+            <datalist id="seller-suggestions">
               {(data?.sellers || []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
+                <option key={s.id} value={s.name} />
               ))}
-            </select>
+            </datalist>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">Type a seller or brand name. Existing sellers for your workspace appear as suggestions.</p>
           </div>
           <div>
             <label htmlFor="c-title" className="eyebrow mb-1.5 block">
               Campaign title
             </label>
             <input id="c-title" data-testid="campaign-title" required minLength={2} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Amazon Home — Image Review" className="w-full" />
+          </div>
+          <div>
+            <label htmlFor="c-link" className="eyebrow mb-1.5 block">
+              Product link
+            </label>
+            <input id="c-link" data-testid="campaign-product-link" type="url" required maxLength={2000} value={productLink} onChange={(e) => setProductLink(e.target.value)} placeholder="https://www.amazon.in/dp/..." className="w-full" />
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">Buyers use this link to open and buy the product.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -536,6 +581,17 @@ export default function MediatorCampaignsPage() {
                   </option>
                 ))}
               </select>
+              {platform === "other" ? (
+                <input
+                  data-testid="campaign-platform-custom"
+                  required
+                  maxLength={60}
+                  value={customPlatform}
+                  onChange={(e) => setCustomPlatform(e.target.value)}
+                  placeholder="Type platform name"
+                  className="mt-2 w-full"
+                />
+              ) : null}
             </div>
             <div>
               <label htmlFor="c-review" className="eyebrow mb-1.5 block">
@@ -565,23 +621,41 @@ export default function MediatorCampaignsPage() {
             </div>
             <div>
               <label htmlFor="c-refund" className="eyebrow mb-1.5 block">
-                Refund (₹)
+                Refund (₹) auto
               </label>
-              <input id="c-refund" data-testid="campaign-refund" required inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} className="w-full font-mono tabular-nums" />
+              <input id="c-refund" data-testid="campaign-refund" readOnly value={refundAuto} className="w-full font-mono tabular-nums" aria-readonly="true" />
+              <p className="mt-1 text-2xs text-[var(--ink-muted)]">MRP minus user net cost.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="c-window" className="eyebrow mb-1.5 block">
-                Return window (days)
+              <label htmlFor="c-review-min" className="eyebrow mb-1.5 block">
+                Review timeline: min days after delivery
               </label>
-              <input id="c-window" data-testid="campaign-window" type="number" min={0} max={365} required value={windowDays} onChange={(e) => setWindowDays(e.target.value)} className="w-full font-mono tabular-nums" />
+              <input id="c-review-min" data-testid="campaign-review-min" type="number" min={0} max={365} value={reviewMinDays} onChange={(e) => setReviewMinDays(e.target.value)} placeholder="e.g. 0 or 4" className="w-full font-mono tabular-nums" />
             </div>
+            <div>
+              <label htmlFor="c-review-max" className="eyebrow mb-1.5 block">
+                Review timeline: max days after delivery
+              </label>
+              <input id="c-review-max" data-testid="campaign-review-max" type="number" min={0} max={365} value={reviewMaxDays} onChange={(e) => setReviewMaxDays(e.target.value)} placeholder="e.g. 10" className="w-full font-mono tabular-nums" />
+            </div>
+          </div>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Set when the buyer must post the review or rating after delivery. Use 0 for same-day. Example: min 4 and max 10 means the review must be posted 4 to 10 days after delivery. Leave blank if there is no fixed timeline.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="c-slots" className="eyebrow mb-1.5 block">
                 Total slots
               </label>
               <input id="c-slots" data-testid="campaign-slots" type="number" min={1} max={100000} required value={totalSlots} onChange={(e) => setTotalSlots(e.target.value)} className="w-full font-mono tabular-nums" />
+            </div>
+            <div>
+              <label htmlFor="c-refund-timeline" className="eyebrow mb-1.5 block">
+                Refund timeline (optional)
+              </label>
+              <input id="c-refund-timeline" data-testid="campaign-refund-timeline" maxLength={200} value={refundTimeline} onChange={(e) => setRefundTimeline(e.target.value)} placeholder="e.g. Within 7 days after proof approval" className="w-full" />
             </div>
           </div>
           <div>

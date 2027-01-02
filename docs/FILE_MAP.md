@@ -239,3 +239,19 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 - `apps/web/src/components/ui/ProofRail.tsx` — adds seller_feedback stage, required/optional badges, review-link input and saved-link display.
 - `apps/web/src/app/orders/[id]/page.tsx` — renders campaign custom fields on the submit-order form, shows filled deal fields, sends review_url with proof upload.
 - `apps/web/src/app/mediator/campaigns/page.tsx` — "Deal fields" drawer for proof-stage collect/required toggles and custom field definitions.
+
+---
+
+## 10. 2027-01-02 additions — Campaign terms
+
+- `infra/migrations/005_campaign_terms.sql` + `.down.sql` **[NEW]** — drops `campaigns_platform_check`, expands `campaigns_review_type_check` to add `order_only`, `negative_review`, `one_star`; adds `product_link`, `review_min_days`, `review_max_days`, `refund_timeline` and timeline check constraint.
+- `infra/schema.sql` — campaigns table mirrors the new columns/constraints.
+- `apps/api/app/routers/campaigns.py` — `CampaignCreate` accepts `seller_name` (find-or-create seller by name, case-insensitive) or legacy `seller_id`; free-text `platform`; new review types; `product_link`, `review_min_days`, `review_max_days`, `refund_timeline`; validation `INVALID_REVIEW_TIMELINE`; buyer catalog selects the new columns; audit snapshot includes them.
+- `apps/api/app/routers/orders.py` — buyer and mediator order selects include `product_link`, `review_min_days`, `review_max_days`, `refund_timeline`.
+- `apps/api/tests/test_workflows.py` — new test `test_campaign_terms_seller_autocreate_and_new_fields`.
+- `packages/contracts/src/types.ts` — `Campaign`/`Order` add `product_link`, `review_min_days`, `review_max_days`, `refund_timeline`.
+- `apps/web/src/lib/format.ts` — added `snapdeal`; new `REVIEW_TYPE_LABELS`; helper `reviewTimelineText(min, max)`.
+- `apps/web/src/lib/api.ts` — `createCampaign` payload supports `seller_name`, `product_link`, review/refund timelines; `seller_id`/`return_window_days` optional.
+- `apps/web/src/app/mediator/campaigns/page.tsx` — refund is read-only auto (MRP − user net cost); return window input removed; seller is a text input with datalist suggestions; platform select + custom input when Other; new review type options; product link (required), review timeline min/max days, optional refund timeline fields.
+- `apps/web/src/app/deals/page.tsx` — buyer deal rows and request drawer show product link and review/refund timelines instead of return window.
+- `apps/web/src/app/orders/[id]/page.tsx` — buyer order detail shows review timeline, refund timeline, and product link.

@@ -7,7 +7,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, ImagePlus, Loader2, MessageSquare
 import type { Order, ProofStage } from "@contracts/types";
 import { ApiError, authApi, buyerApi, errorMessage, uploadProof } from "@/lib/api";
 import { formatBytes } from "@/lib/imageCompress";
-import { formatDate, formatDateTime, formatPaise, isoDate, ORDER_STATUS_LABELS, PLATFORM_LABELS, REVIEW_TYPE_LABELS, rupeesToPaise, shortId } from "@/lib/format";
+import { formatDate, formatDateTime, formatPaise, isoDate, ORDER_STATUS_LABELS, PLATFORM_LABELS, REVIEW_TYPE_LABELS, reviewTimelineText, rupeesToPaise, shortId } from "@/lib/format";
 import BuyerHeader from "@/components/BuyerHeader";
 import CsvAction from "@/components/ui/CsvAction";
 import ProofRail from "@/components/ui/ProofRail";
@@ -260,6 +260,7 @@ export default function OrderDetailPage() {
   const hasOpenAppeal = appeals.some((a) => a.status === "open" || a.status === "under_review");
   const canAppeal = APPEALABLE.includes(order.status) && !hasOpenAppeal;
   const netCost = Math.max(0, order.paid_amount_paise - order.expected_refund_paise);
+  const reviewTimeline = reviewTimelineText(order.review_min_days, order.review_max_days);
   const appealProofs = proofs.filter((p) => p.stage === "appeal");
   const isDelivered = order.is_delivered ?? Boolean(order.delivered_at && order.delivered_at <= isoDate());
   const hasOrderProof = proofs.some((p) => p.stage === "order" && p.verified_status !== "rejected");
@@ -353,6 +354,34 @@ export default function OrderDetailPage() {
                 <dt className="text-[var(--ink-muted)]">Delivered</dt>
                 <dd className="font-mono tabular-nums text-[var(--ink-secondary)]">{order.delivered_at ? formatDate(order.delivered_at) : "Not delivered yet"}</dd>
               </div>
+              {reviewTimeline ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--ink-muted)]">Review timeline</dt>
+                  <dd className="text-right text-[var(--ink-secondary)]">{reviewTimeline}</dd>
+                </div>
+              ) : null}
+              {order.refund_timeline ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--ink-muted)]">Refund timeline</dt>
+                  <dd className="text-right text-[var(--ink-secondary)]">{order.refund_timeline}</dd>
+                </div>
+              ) : null}
+              {order.product_link ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[var(--ink-muted)]">Product</dt>
+                  <dd className="truncate text-right">
+                    <a
+                      href={order.product_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#1a73e8] underline decoration-[1.5px] underline-offset-2"
+                      data-testid="order-product-link"
+                    >
+                      View product
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
             {(order.custom_fields || []).some((f) => order.custom_field_values?.[f.key]) ? (
               <div className="border-t border-[var(--hairline)] px-4 py-3">

@@ -131,7 +131,8 @@
     "Create the first production platform_admin (Argon2id hash) and a production mediator; do not run demo seed in production",
     "Schedule daily due_queue_job --advance-locks worker and monthly invoice generation",
     "Execute live R2, Google OAuth and SMTP Email OTP smoke tests once production credentials are provisioned",
-    "Run docker-compose stack in a Docker-enabled environment (not available on the build machine)"
+    "Run docker-compose stack in a Docker-enabled environment (not available on the build machine)",
+    "Apply migration 005_campaign_terms.sql to the production Neon DB before using the new campaign form (run: py infra/dev/apply_migrations.py with production DATABASE_URL)"
   ],
   "known_bugs": [],
   "recent_fixes_2026_12_31": [
@@ -239,13 +240,13 @@
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2027-01-01T15:10:00Z",
+  "last_updated_utc": "2027-01-02T10:00:00Z",
   "seo_2027_01_01": {
     "root_cause": "apps/web/src/app/layout.tsx had robots: { index: false, follow: false } globally (Search Console: 'Excluded by noindex tag')",
     "fix": "Root metadata now index/follow with metadataBase https://mirex.vfinite.com, title template, keywords, canonical, OG/Twitter; added app/robots.ts and app/sitemap.ts; private routes (/admin,/mediator,/orders,/deals,/login,/join,/auth) get X-Robots-Tag noindex headers in next.config.ts + noindex metadata layouts for deals/orders/login/join/auth; landing page adds FAQ section and JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage)",
     "checks": "tsc exit 0; next build 22 routes; index.html robots=index,follow + canonical + JSON-LD; login/deals noindex; next start curl confirms no X-Robots-Tag on / and noindex on private routes; Search Console live result pending redeploy"
   },
-  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (SUBAGENT-BE fix pass)",
+  "last_agent_harness": "Freebuff / DeepSeek V4.1 Flash Efficient (SUBAGENT-BE/FE campaign terms)",
   "recent_fixes_2027_01_01": [
     "FE: landing FAQ is a single-open +/− accordion on all devices; mobile pricing cards and capability cards are horizontal snap-scroll rows (pricing overlapping tilted, capabilities dark ticket style); added scrollbar-hide utility",
     "SECURITY: removed demo credential hints from login UI; deleted demo admin (admin@mirex.test) and 4 demo mediator_users from production Neon DB; production backstop blocks .test staff emails and default seed passwords; seed_demo refuses APP_ENV=production; added create_admin.py; no platform_admins or mediator_users remain in production — create a real admin before using /admin",
@@ -254,6 +255,7 @@
     "Added per-IP limit on email and SMS OTP verify (30 per 15 min) and DB-backed staff login limiter",
     "Email OTP request: 2 per 15 min per email, 60s resend cooldown, 10 per day per email, 100 per 15 min per IP; all 429 responses include retry_after_seconds",
     "Trusted proxy IP resolution: client_ip() uses only the rightmost X-Forwarded-For entry when TRUST_PROXY_HEADERS=true",
-    "Login page shows server cooldown countdown and a check-your-spam-folder hint"
+    "Login page shows server cooldown countdown and a check-your-spam-folder hint",
+    "CAMPAIGN FORM: refund auto-calculates as MRP minus user net cost; removed return window field from the new-campaign form; review types now include Only Order Deal, Review with Image, Negative Review, 1 Star Rating; platform allows common list + custom entry; seller is a text field with datalist suggestions and auto-creates/reuses a seller record; added product link (required in UI), review timeline min/max days after delivery, and optional refund timeline; buyer deals and order pages show product link and timelines; migration 005_campaign_terms.sql"
   ]
 }

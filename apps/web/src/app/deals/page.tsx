@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Plus, Store } from "lucide-react";
 import type { BuyerCampaign } from "@contracts/types";
 import { ApiError, buyerApi, errorMessage } from "@/lib/api";
-import { formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS } from "@/lib/format";
+import { formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS, reviewTimelineText } from "@/lib/format";
 import BuyerHeader from "@/components/BuyerHeader";
 import SlideDrawer from "@/components/ui/SlideDrawer";
 
@@ -218,11 +218,27 @@ export default function DealsPage() {
                           {PLATFORM_LABELS[c.platform] || c.platform}
                         </span>
                         <span>{REVIEW_TYPE_LABELS[c.review_type] || c.review_type}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{c.return_window_days}-day return window</span>
+                        {reviewTimelineText(c.review_min_days, c.review_max_days) ? (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{reviewTimelineText(c.review_min_days, c.review_max_days)}</span>
+                          </>
+                        ) : null}
                         <span aria-hidden="true">·</span>
                         <span className="text-[var(--ink-secondary)]">{c.mediator_name}</span>
                       </div>
+                      {c.product_link ? (
+                        <a
+                          href={c.product_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#1a73e8] underline decoration-[1.5px] underline-offset-2"
+                          data-testid="deal-product-link"
+                        >
+                          View product
+                          <ArrowRight size={12} strokeWidth={2.4} className="-rotate-45" />
+                        </a>
+                      ) : null}
                       {c.rules_text ? <div className="mt-2 line-clamp-2 text-xs font-medium leading-5 text-[var(--ink-secondary)]">{c.rules_text}</div> : null}
                     </div>
                   </div>
@@ -312,8 +328,24 @@ export default function DealsPage() {
                 <span className="font-mono tabular-nums">{formatPaise(selected.user_less_paise)}</span>
               </div>
               <div className="mt-1 border-t border-[var(--hairline)] pt-2 text-[var(--ink-muted)]">
-                Slots left: <span className="font-mono tabular-nums text-[var(--ink)]">{selected.remaining_slots} of {selected.total_slots}</span> · Return window {selected.return_window_days} days
+                Slots left: <span className="font-mono tabular-nums text-[var(--ink)]">{selected.remaining_slots} of {selected.total_slots}</span>
+                {reviewTimelineText(selected.review_min_days, selected.review_max_days) ? (
+                  <> · Review: {reviewTimelineText(selected.review_min_days, selected.review_max_days)}</>
+                ) : null}
+                {selected.refund_timeline ? <> · Refund: {selected.refund_timeline}</> : null}
               </div>
+              {selected.product_link ? (
+                <a
+                  href={selected.product_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#1a73e8] underline decoration-[1.5px] underline-offset-2"
+                  data-testid="slot-product-link"
+                >
+                  View product
+                  <ArrowRight size={12} strokeWidth={2.4} className="-rotate-45" />
+                </a>
+              ) : null}
             </div>
             <div>
               <label htmlFor="slot-reviewer" className="eyebrow mb-1.5 block">

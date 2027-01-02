@@ -350,14 +350,19 @@ export const mediatorApi = {
   sellers: () => get<{ sellers: Array<{ id: string; name: string; code: string; contact_masked: string | null }> }>("/api/mediator/sellers"),
   campaigns: () => get<{ campaigns: MediatorCampaign[] }>("/api/mediator/campaigns"),
   createCampaign: (payload: {
-    seller_id: string;
+    seller_id?: string;
+    seller_name?: string;
     title: string;
     platform: string;
     review_type: string;
     mrp_paise: number;
     user_less_paise: number;
     refund_paise: number;
-    return_window_days: number;
+    return_window_days?: number;
+    product_link?: string;
+    review_min_days?: number | null;
+    review_max_days?: number | null;
+    refund_timeline?: string;
     total_slots: number;
     rules_text?: string;
     custom_fields?: CustomFieldDef[];

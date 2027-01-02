@@ -117,6 +117,10 @@ export interface Campaign {
   user_less_paise: number;
   refund_paise: number;
   return_window_days: number;
+  product_link: string | null;
+  review_min_days: number | null;
+  review_max_days: number | null;
+  refund_timeline: string | null;
   total_slots: number;
   remaining_slots: number;
   rules_text: string | null;
@@ -170,6 +174,10 @@ export interface Order {
   campaign_title?: string;
   platform?: string;
   review_type?: string;
+  product_link?: string | null;
+  review_min_days?: number | null;
+  review_max_days?: number | null;
+  refund_timeline?: string | null;
   seller_id?: string;
   seller_name?: string;
   buyer_id?: string;

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
@@ -24,19 +25,62 @@ from ..state_machine import assert_transition
 
 router = APIRouter(prefix="/api", tags=["campaigns"])
 
-Platform = Literal["amazon", "flipkart", "nykaa", "blinkit", "zepto", "myntra", "other"]
-ReviewType = Literal["rating", "text", "image", "video", "exchange"]
+ReviewType = Literal["rating", "text", "image", "video", "exchange", "order_only", "negative_review", "one_star"]
+
+
+def _seller_code(conn: psycopg.Connection, mediator_id: UUID, name: str) -> str:
+    base = re.sub(r"[^A-Za-z0-9]+", "", name).upper()[:12] or "SELLER"
+    code = base
+    for _ in range(10):
+        exists = conn.execute(
+            "SELECT 1 FROM sellers WHERE mediator_id = %s AND code = %s",
+            (mediator_id, code),
+        ).fetchone()
+        if not exists:
+            return code
+        code = f"{base}-{uuid4().hex[:4].upper()}"
+    return f"{base}-{uuid4().hex[:8].upper()}"
+
+
+def _resolve_seller_id(conn: psycopg.Connection, mediator_id: UUID, seller_id: UUID | None, seller_name: str | None) -> UUID:
+    if seller_id is not None:
+        seller = conn.execute(
+            "SELECT id FROM sellers WHERE id = %s AND mediator_id = %s",
+            (seller_id, mediator_id),
+        ).fetchone()
+        if not seller:
+            raise not_found("Seller")
+        return seller["id"]
+    name = (seller_name or "").strip()
+    if not name:
+        raise api_error(422, "SELLER_REQUIRED", "Provide a seller name")
+    existing = conn.execute(
+        "SELECT id FROM sellers WHERE mediator_id = %s AND lower(name) = lower(%s) ORDER BY created_at LIMIT 1",
+        (mediator_id, name),
+    ).fetchone()
+    if existing:
+        return existing["id"]
+    created = conn.execute(
+        "INSERT INTO sellers (mediator_id, name, code) VALUES (%s, %s, %s) RETURNING id",
+        (mediator_id, name, _seller_code(conn, mediator_id, name)),
+    ).fetchone()
+    return created["id"]
 
 
 class CampaignCreate(BaseModel):
-    seller_id: UUID
+    seller_id: UUID | None = None
+    seller_name: str | None = Field(default=None, min_length=1, max_length=160)
     title: str = Field(min_length=2, max_length=200)
-    platform: Platform
+    platform: str = Field(min_length=2, max_length=60)
     review_type: ReviewType
     mrp_paise: int = Field(ge=0)
     user_less_paise: int = Field(ge=0)
     refund_paise: int = Field(ge=0)
     return_window_days: int = Field(default=30, ge=0, le=365)
+    product_link: str | None = Field(default=None, max_length=2000)
+    review_min_days: int | None = Field(default=None, ge=0, le=365)
+    review_max_days: int | None = Field(default=None, ge=0, le=365)
+    refund_timeline: str | None = Field(default=None, max_length=200)
     total_slots: int = Field(ge=1, le=100000)
     remaining_slots: int | None = Field(default=None, ge=0)
     rules_text: str | None = Field(default=None, max_length=4000)
@@ -74,6 +118,10 @@ def _campaign_snapshot(c: dict) -> dict:
         "user_less_paise": c["user_less_paise"],
         "refund_paise": c["refund_paise"],
         "return_window_days": c["return_window_days"],
+        "product_link": c.get("product_link"),
+        "review_min_days": c.get("review_min_days"),
+        "review_max_days": c.get("review_max_days"),
+        "refund_timeline": c.get("refund_timeline"),
         "total_slots": c["total_slots"],
         "remaining_slots": c["remaining_slots"],
         "custom_fields": c.get("custom_fields") or [],
@@ -91,7 +139,8 @@ def buyer_campaign_catalog(
         """
         SELECT c.id, c.mediator_id, m.name AS mediator_name, m.slug AS mediator_slug,
                c.title, c.platform, c.review_type, c.mrp_paise, c.user_less_paise, c.refund_paise,
-               c.return_window_days, c.total_slots, c.remaining_slots, c.rules_text,
+               c.return_window_days, c.product_link, c.review_min_days, c.review_max_days, c.refund_timeline,
+               c.total_slots, c.remaining_slots, c.rules_text,
                c.custom_fields, c.proof_requirements, c.is_active, c.created_at
         FROM campaigns c
         JOIN mediators m ON m.id = c.mediator_id
@@ -146,38 +195,43 @@ def create_campaign(
     remaining = body.total_slots if body.remaining_slots is None else body.remaining_slots
     if remaining > body.total_slots:
         raise api_error(422, "INVALID_SLOTS", "remaining_slots cannot exceed total_slots")
+    if body.review_min_days is not None and body.review_max_days is not None and body.review_max_days < body.review_min_days:
+        raise api_error(422, "INVALID_REVIEW_TIMELINE", "review_max_days cannot be less than review_min_days")
     try:
         custom_fields = validate_custom_fields(body.custom_fields)
     except ValueError as exc:
         raise api_error(422, "INVALID_CUSTOM_FIELDS", str(exc))
     proof_requirements = normalize_proof_requirements(body.proof_requirements)
+    platform = body.platform.strip()
+    product_link = (body.product_link or "").strip() or None
+    refund_timeline = (body.refund_timeline or "").strip() or None
 
     def action():
-        seller = conn.execute(
-            "SELECT id FROM sellers WHERE id = %s AND mediator_id = %s",
-            (body.seller_id, principal.mediator_id),
-        ).fetchone()
-        if not seller:
-            raise not_found("Seller")
+        seller_id = _resolve_seller_id(conn, principal.mediator_id, body.seller_id, body.seller_name)
         row = conn.execute(
             """
             INSERT INTO campaigns
                 (mediator_id, seller_id, title, platform, review_type, mrp_paise, user_less_paise,
-                 refund_paise, return_window_days, total_slots, remaining_slots, rules_text,
+                 refund_paise, return_window_days, product_link, review_min_days, review_max_days,
+                 refund_timeline, total_slots, remaining_slots, rules_text,
                  custom_fields, proof_requirements, is_active)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING *
             """,
             (
                 principal.mediator_id,
-                body.seller_id,
+                seller_id,
                 body.title.strip(),
-                body.platform,
+                platform,
                 body.review_type,
                 body.mrp_paise,
                 body.user_less_paise,
                 body.refund_paise,
                 body.return_window_days,
+                product_link,
+                body.review_min_days,
+                body.review_max_days,
+                refund_timeline,
                 body.total_slots,
                 remaining,
                 (body.rules_text or "").strip() or None,

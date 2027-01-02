@@ -108,16 +108,36 @@ export const PLATFORM_LABELS: Record<string, string> = {
   blinkit: "Blinkit",
   zepto: "Zepto",
   myntra: "Myntra",
+  snapdeal: "Snapdeal",
   other: "Other",
 };
 
 export const REVIEW_TYPE_LABELS: Record<string, string> = {
-  rating: "Rating",
+  order_only: "Only Order Deal",
+  image: "Review with Image",
   text: "Text review",
-  image: "Image review",
   video: "Video review",
+  rating: "Rating",
+  negative_review: "Negative Review",
+  one_star: "1 Star Rating",
   exchange: "Exchange",
 };
+
+export function reviewTimelineText(
+  minDays: number | null | undefined,
+  maxDays: number | null | undefined,
+): string | null {
+  const hasMin = minDays !== null && minDays !== undefined;
+  const hasMax = maxDays !== null && maxDays !== undefined;
+  if (!hasMin && !hasMax) return null;
+  if (hasMin && hasMax) {
+    if (minDays === 0 && maxDays === 0) return "On delivery day";
+    if (minDays === 0) return `On delivery day or up to ${maxDays} days after delivery`;
+    return `${minDays}-${maxDays} days after delivery`;
+  }
+  if (hasMin) return minDays === 0 ? "On delivery day or later" : `At least ${minDays} days after delivery`;
+  return `Within ${maxDays} days after delivery`;
+}
 
 export const STAGE_LABELS: Record<string, string> = {
   order: "Order screenshot",

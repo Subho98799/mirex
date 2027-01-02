@@ -755,3 +755,83 @@ def test_worker_auto_advances_lock_state(client, db, seeded):
     assert db.execute("SELECT lock_state FROM mediators WHERE id = %s", (a_id,)).fetchone()["lock_state"] == "hard_locked"
     audit = db.execute("SELECT actor_type, source FROM audit_logs WHERE action = 'LOCK_STATE_CHANGED' AND actor_type = 'system' LIMIT 1").fetchone()
     assert audit and audit["source"] == "billing_job"
+
+
+def test_campaign_terms_seller_autocreate_and_new_fields(client, db):
+    mediator_login(client)
+    created = client.post(
+        "/api/mediator/campaigns",
+        json={
+            "seller_name": "Fresh Brand Co",
+            "title": "Ajio Negative Review Deal",
+            "platform": "ajio",
+            "review_type": "negative_review",
+            "mrp_paise": 29900,
+            "user_less_paise": 4900,
+            "refund_paise": 25000,
+            "product_link": "https://www.ajio.com/p/12345",
+            "review_min_days": 4,
+            "review_max_days": 10,
+            "refund_timeline": "Within 7 days after proof approval",
+            "total_slots": 3,
+        },
+        headers=idem_headers(),
+    )
+    assert created.status_code == 201, created.text
+    camp = created.json()["campaign"]
+    assert camp["platform"] == "ajio"
+    assert camp["review_type"] == "negative_review"
+    assert camp["product_link"] == "https://www.ajio.com/p/12345"
+    assert camp["review_min_days"] == 4 and camp["review_max_days"] == 10
+    assert camp["refund_timeline"] == "Within 7 days after proof approval"
+
+    seller = db.execute(
+        "SELECT id, name FROM sellers WHERE id = %s AND mediator_id = %s",
+        (camp["seller_id"], camp["mediator_id"]),
+    ).fetchone()
+    assert seller and seller["name"] == "Fresh Brand Co"
+
+    # Same seller name reuses the existing seller record instead of duplicating it.
+    again = client.post(
+        "/api/mediator/campaigns",
+        json={
+            "seller_name": "fresh brand co",
+            "title": "Repeat Seller Deal",
+            "platform": "amazon",
+            "review_type": "order_only",
+            "mrp_paise": 10000,
+            "user_less_paise": 2000,
+            "refund_paise": 8000,
+            "total_slots": 1,
+        },
+        headers=idem_headers(),
+    )
+    assert again.status_code == 201, again.text
+    assert again.json()["campaign"]["seller_id"] == camp["seller_id"]
+
+    # Invalid review timeline is rejected.
+    bad = client.post(
+        "/api/mediator/campaigns",
+        json={
+            "seller_name": "Fresh Brand Co",
+            "title": "Bad Timeline Deal",
+            "platform": "amazon",
+            "review_type": "one_star",
+            "mrp_paise": 10000,
+            "user_less_paise": 2000,
+            "refund_paise": 8000,
+            "review_min_days": 10,
+            "review_max_days": 4,
+            "total_slots": 1,
+        },
+        headers=idem_headers(),
+    )
+    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "INVALID_REVIEW_TIMELINE"
+
+    # Buyer member sees the new campaign fields in the catalog.
+    buyer_login(client, "+919800000001")
+    catalog = client.get("/api/campaigns").json()["campaigns"]
+    match = next(c for c in catalog if c["id"] == camp["id"])
+    assert match["product_link"] == "https://www.ajio.com/p/12345"
+    assert match["review_min_days"] == 4 and match["review_max_days"] == 10
+    assert match["refund_timeline"] == "Within 7 days after proof approval"

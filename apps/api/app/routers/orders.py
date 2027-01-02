@@ -37,6 +37,7 @@ router = APIRouter(prefix="/api", tags=["orders"])
 BUYER_ORDER_SELECT = """
     SELECT o.id, o.mediator_id, m.name AS mediator_name, o.campaign_id,
            c.title AS campaign_title, c.platform, c.review_type,
+           c.product_link, c.review_min_days, c.review_max_days, c.refund_timeline,
            c.custom_fields, c.proof_requirements,
            o.marketplace_order_id, o.normalized_order_id, o.reviewer_name,
            o.custom_field_values,
@@ -115,6 +116,7 @@ def get_mediator_order_detail(conn: psycopg.Connection, mediator_id: UUID, order
     row = conn.execute(
         """
         SELECT o.*, c.title AS campaign_title, c.platform, c.review_type, c.return_window_days,
+               c.product_link, c.review_min_days, c.review_max_days, c.refund_timeline,
                c.rules_text AS campaign_rules, c.custom_fields, c.proof_requirements,
                s.name AS seller_name,
                COALESCE(b.display_name, b.email) AS buyer_name,
