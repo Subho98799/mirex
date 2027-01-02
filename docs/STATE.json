@@ -240,7 +240,7 @@
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2027-01-02T11:00:00Z",
+  "last_updated_utc": "2027-01-02T11:30:00Z",
   "seo_2027_01_01": {
     "root_cause": "apps/web/src/app/layout.tsx had robots: { index: false, follow: false } globally (Search Console: 'Excluded by noindex tag')",
     "fix": "Root metadata now index/follow with metadataBase https://mirex.vfinite.com, title template, keywords, canonical, OG/Twitter; added app/robots.ts and app/sitemap.ts; private routes (/admin,/mediator,/orders,/deals,/login,/join,/auth) get X-Robots-Tag noindex headers in next.config.ts + noindex metadata layouts for deals/orders/login/join/auth; landing page adds FAQ section and JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage)",
@@ -257,6 +257,7 @@
     "Trusted proxy IP resolution: client_ip() uses only the rightmost X-Forwarded-For entry when TRUST_PROXY_HEADERS=true",
     "Login page shows server cooldown countdown and a check-your-spam-folder hint",
     "CAMPAIGN FORM: refund auto-calculates as MRP minus user net cost; removed return window field from the new-campaign form; review types now include Only Order Deal, Review with Image, Negative Review, 1 Star Rating; platform allows common list + custom entry; seller is a text field with datalist suggestions and auto-creates/reuses a seller record; added product link (required in UI), review timeline min/max days after delivery, and optional refund timeline; buyer deals and order pages show product link and timelines; migration 005_campaign_terms.sql",
-    "Added root tsconfig.json for playwright.config.ts and tests/e2e to clear editor TypeScript red lines (tsc and Playwright already passed)."
+    "Added root tsconfig.json for playwright.config.ts and tests/e2e to clear editor TypeScript red lines (tsc and Playwright already passed).",
+    "Applied migration 004_auth_rate_limits to production Neon DB; Email OTP request 500 fixed and verified HTTP 200."
   ]
 }

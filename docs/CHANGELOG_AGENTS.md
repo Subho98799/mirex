@@ -239,3 +239,7 @@ Chronological log of sub-agent passes. Newest entries at the bottom. `harness_mo
 - Summary: `playwright.config.ts` showed editor TypeScript red lines because the repo root had no `tsconfig.json`. `tsc` passed with no errors and `npx playwright test --list` listed 10 tests. Added a root `tsconfig.json` covering `playwright.config.ts` and `tests/e2e/**/*.ts`.
 - Files touched: `tsconfig.json`, `docs/FILE_MAP.md`, `docs/CHANGELOG_AGENTS.md`.
 - Tests run: `./node_modules/.bin/tsc --noEmit` (root) exit 0; `npx playwright test --list` listed 10 tests.
+
+## 2027-01-02T11:30:00Z — SUBAGENT-DATA/OPS — Fix production Email OTP 500 (missing auth_rate_limits table)
+- Summary: Production `/api/auth/buyer/email-otp/request` returned 500 because `auth_rate_limits` (migration 004) was missing in the production Neon DB. Applied `infra/migrations/004_auth_rate_limits.sql` to production. Verified: table exists; production endpoint returned HTTP 200 `{"ok":true,...}`; probe OTP/rate-limit rows cleaned up.
+- Files touched: `docs/CHANGELOG_AGENTS.md`, `docs/STATE.json`.
