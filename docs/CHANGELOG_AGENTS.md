@@ -253,3 +253,10 @@ Chronological log of sub-agent passes. Newest entries at the bottom. `harness_mo
 - Summary: New `/mediator/submissions` page shows campaign cards with order/action/pending proof counts. Inside each campaign, orders are grouped by seller and each order opens a detail drawer with order fields and all uploaded proofs. Added sidebar link, overview shortcut, queue link, and queue query-param deep links (`order`, `campaign`).
 - Files touched: `apps/web/src/app/mediator/submissions/page.tsx` (new), `apps/web/src/app/mediator/layout.tsx`, `apps/web/src/app/mediator/page.tsx`, `apps/web/src/app/mediator/queue/page.tsx`, docs.
 - Tests run: `npx tsc --noEmit`; `npm run build` (success, route `/mediator/submissions` built). UI not visually checked in a browser.
+
+## 2027-01-02T13:00:00Z — SUBAGENT-FE — Submissions campaign export button
+- Sub-agent: SUBAGENT-FE
+- Harness/model: Freebuff / DeepSeek V4.1 Flash Efficient
+- Summary: Added an "Export orders (CSV)" button in the Submissions campaign header. It downloads `/api/mediator/exports/order-forms.csv?campaign_id=<id>` for that campaign only. The export has order details only (no review proof details), same as the mediator order form export. The button is disabled while the workspace is soft-locked or hard-locked.
+- Files touched: `apps/web/src/app/mediator/submissions/page.tsx`, `docs/STATE.json`, `docs/FILE_MAP.md`, `docs/CHANGELOG_AGENTS.md`.
+- Tests run: `npx tsc --noEmit` exit 0; `npm run build` success (23 routes). UI not viewed in a browser.

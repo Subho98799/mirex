@@ -118,7 +118,8 @@
     "Fixed login API reachability across localhost/127.0.0.1/private-LAN hosts: dev CORS origin regex in main.py, hostname-aware API_BASE in api.ts, preview API bound 0.0.0.0:8000; isolated S3 unit test from local apps/api/.env via _env_file=None",
     "Added oversized responsive MIREX footer wordmark with yellow Caveat 'by VFinite' annotation on landing page; no horizontal overflow at 1440x900 or 390x844",
     "Blended the reference-style poster footer with the site system: giant Archivo Black MIREX aligned to the max-w-6xl content grid and flex-centered; stickers recolored to site tokens (blue/coral/sunflower/leaf/cream) with cream die-cut borders; sticker labels + brand row in Plus Jakarta Sans 800 mirroring the header logo; pop-in/hover/eye-glance gated by IntersectionObserver, reduced-motion fallback, no overflow",
-    "Integrated supplied M+MIREX logo site-wide via trimmed alpha assets (mark/wordmark/full in ink/cream/yellow), replaced old shield/Store brand icons across header/footer/login/buyer/mediator/admin/callback/join, added new icon.png favicon and removed icon.svg"
+    "Integrated supplied M+MIREX logo site-wide via trimmed alpha assets (mark/wordmark/full in ink/cream/yellow), replaced old shield/Store brand icons across header/footer/login/buyer/mediator/admin/callback/join, added new icon.png favicon and removed icon.svg",
+    "Added Submissions campaign export button (order-form CSV scoped to campaign, order details only, disabled under billing lock)"
   ],
   "pending_tasks": [
     "Provision Neon PostgreSQL and apply infra/migrations/001_init_mirex.sql",
@@ -240,7 +241,7 @@
       "northstar_only": "+919800000003"
     }
   },
-  "last_updated_utc": "2027-01-02T12:40:00Z",
+  "last_updated_utc": "2027-01-02T13:00:00Z",
   "seo_2027_01_01": {
     "root_cause": "apps/web/src/app/layout.tsx had robots: { index: false, follow: false } globally (Search Console: 'Excluded by noindex tag')",
     "fix": "Root metadata now index/follow with metadataBase https://mirex.vfinite.com, title template, keywords, canonical, OG/Twitter; added app/robots.ts and app/sitemap.ts; private routes (/admin,/mediator,/orders,/deals,/login,/join,/auth) get X-Robots-Tag noindex headers in next.config.ts + noindex metadata layouts for deals/orders/login/join/auth; landing page adds FAQ section and JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage)",

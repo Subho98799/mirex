@@ -17,6 +17,8 @@ import {
   STAGE_LABELS,
 } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
+import { useMediator } from "@/components/MediatorContext";
+import CsvAction from "@/components/ui/CsvAction";
 import SlideDrawer from "@/components/ui/SlideDrawer";
 import StatusPill from "@/components/ui/StatusPill";
 
@@ -43,6 +45,10 @@ function orderDetailValue(label: string, value: ReactNode) {
 }
 
 export default function MediatorSubmissionsPage() {
+  const { summary } = useMediator();
+  const lockState = summary?.lock_state || "none";
+  const exportsBlocked = lockState === "soft_locked" || lockState === "hard_locked";
+
   const { data, loading, error, reload } = useAsync(
     () =>
       Promise.all([mediatorApi.campaigns(), mediatorApi.orders({ limit: "500" })]).then(([c, o]) => ({
@@ -290,6 +296,13 @@ export default function MediatorSubmissionsPage() {
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
+                <CsvAction
+                  path={`/api/mediator/exports/order-forms.csv?campaign_id=${selectedCampaign.id}`}
+                  filename={`mirex-orders-${shortId(selectedCampaign.id, 8)}.csv`}
+                  label={exportsBlocked ? "Export locked" : "Export orders (CSV)"}
+                  disabled={exportsBlocked}
+                  testId="submissions-export-orders"
+                />
                 <Link href={`/mediator/queue?campaign=${selectedCampaign.id}`} className="btn btn-sm">
                   <FileCheck2 size={13} strokeWidth={1.5} /> Open verification queue
                 </Link>

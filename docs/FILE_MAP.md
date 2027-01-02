@@ -274,3 +274,4 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 - `apps/web/src/app/mediator/layout.tsx` — added "Submissions" nav item.
 - `apps/web/src/app/mediator/page.tsx` — overview shortcuts include Submissions.
 - `apps/web/src/app/mediator/queue/page.tsx` — added "Browse by campaign & seller" link and `?order=` / `?campaign=` deep-link support to preselect a deal/campaign.
+- `apps/web/src/app/mediator/submissions/page.tsx` (update 2027-01-02) — campaign header now has `CsvAction` "Export orders (CSV)" hitting `/api/mediator/exports/order-forms.csv?campaign_id=<id>`; disabled when workspace lock state is soft_locked or hard_locked.
