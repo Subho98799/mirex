@@ -118,6 +118,9 @@ def admin_list_mediators(
     rows = conn.execute(
         """
         SELECT m.*,
+               (SELECT mu.email FROM mediator_users mu
+                WHERE mu.mediator_id = m.id
+                ORDER BY (mu.role = 'owner') DESC, mu.created_at ASC LIMIT 1) AS owner_email,
                COALESCE(u.cnt, 0)::int AS unbilled_completed_deals,
                COALESCE(u.amt, 0)::int AS estimated_unbilled_paise,
                (SELECT COUNT(*)::int FROM billing_periods bp WHERE bp.mediator_id = m.id AND bp.status <> 'paid') AS open_invoice_count,

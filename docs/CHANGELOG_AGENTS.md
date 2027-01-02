@@ -243,3 +243,8 @@ Chronological log of sub-agent passes. Newest entries at the bottom. `harness_mo
 ## 2027-01-02T11:30:00Z — SUBAGENT-DATA/OPS — Fix production Email OTP 500 (missing auth_rate_limits table)
 - Summary: Production `/api/auth/buyer/email-otp/request` returned 500 because `auth_rate_limits` (migration 004) was missing in the production Neon DB. Applied `infra/migrations/004_auth_rate_limits.sql` to production. Verified: table exists; production endpoint returned HTTP 200 `{"ok":true,...}`; probe OTP/rate-limit rows cleaned up.
 - Files touched: `docs/CHANGELOG_AGENTS.md`, `docs/STATE.json`.
+
+## 2027-01-02T12:00:00Z — SUBAGENT-BE/FE — Show mediator invite code, email, owner email
+- Summary: Mediator overview now shows a Workspace & invite card with workspace name, signed-in email, role, buyer invite code, and copy-link button. Admin mediators list shows owner email alongside invite code.
+- Files touched: `apps/api/app/routers/admin.py`, `packages/contracts/src/types.ts`, `apps/web/src/app/admin/mediators/page.tsx`, `apps/web/src/app/mediator/page.tsx`, `apps/api/tests/test_workflows.py`, docs.
+- Tests run: `pytest apps/api/tests/test_workflows.py -q` (15 passed); `npx tsc --noEmit`; `npm run build` (success).

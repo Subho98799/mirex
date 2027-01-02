@@ -77,6 +77,11 @@ def test_staff_login_failures_and_invalid_tokens(client):
     assert client.get("/api/mediator/campaigns").status_code == 401
     assert client.get("/api/mediator/campaigns", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
     bad = mediator_login(client)
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200
+    me_body = me.json()
+    assert me_body["email"] == "owner@arclight.test"
+    assert me_body["mediator"]["invite_code"] == "ARCLIGHT25"
     tampered = bad["access_token"][:-2] + "xx"
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tampered}"}).status_code == 401
 
@@ -566,6 +571,7 @@ def test_billing_invoice_immutability_locks_and_unlock(client, db, seeded):
     a = next(m for m in mediators if m["slug"] == "arclight")
     a_id = a["id"]
     assert a["unbilled_completed_deals"] == 2
+    assert a["owner_email"] == "owner@arclight.test"
 
     # Rate/grace editor + audit.
     patched = client.patch(

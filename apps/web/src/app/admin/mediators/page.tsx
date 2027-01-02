@@ -130,6 +130,9 @@ export default function AdminMediatorsPage() {
             <span>{m.slug}</span>
             <span>· invite {m.invite_code}</span>
           </div>
+          {m.owner_email ? (
+            <div className="truncate text-2xs text-[var(--ink-muted)]" data-testid={`mediator-owner-email-${m.slug}`}>{m.owner_email}</div>
+          ) : null}
         </div>
       ),
     },
@@ -230,7 +233,7 @@ export default function AdminMediatorsPage() {
           loading={loading}
           error={null}
           searchPlaceholder="Search mediator, slug, invite code…"
-          searchText={(m) => [m.name, m.slug, m.invite_code, m.lock_state, m.status].join(" ")}
+          searchText={(m) => [m.name, m.slug, m.invite_code, m.owner_email, m.lock_state, m.status].filter(Boolean).join(" ")}
           emptyTitle="No mediators provisioned"
           emptyHint="Provision the first mediator tenant to issue an invite code and owner login."
           skeletonRows={3}

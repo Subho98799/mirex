@@ -259,3 +259,11 @@ Legend: **[NEW]** created for this build; **[SPEC]** path required by the build 
 ## 11. 2027-01-02 — Root tsconfig for Playwright config/E2E
 
 - `tsconfig.json` **[NEW]** — covers `playwright.config.ts` and `tests/e2e/**/*.ts` with Node types, bundler module resolution, strict, noEmit. Fixes editor TypeScript red lines at repo root (there was no root tsconfig; only `apps/web` had one).
+
+## 12. 2027-01-02 — Mediator invite code + details visibility
+
+- `apps/api/app/routers/admin.py` — `GET /api/admin/mediators` now includes `owner_email` (first owner/staff email per mediator).
+- `packages/contracts/src/types.ts` — `AdminMediator.owner_email`.
+- `apps/web/src/app/admin/mediators/page.tsx` — shows owner email under mediator name; search includes it.
+- `apps/web/src/app/mediator/page.tsx` — new "Workspace & invite" card with workspace name, signed-in staff email, role, buyer invite code and copy-invite-link button (`workspace-invite-code`, `workspace-email`, `copy-invite-code`).
+- `apps/api/tests/test_workflows.py` — asserts `/api/auth/me` returns staff email + mediator invite code and admin mediator list returns `owner_email`.

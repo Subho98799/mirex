@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, FileSpreadsheet, ListChecks, Megaphone, MessageCircle, ReceiptText } from "lucide-react";
+import { AlertCircle, ArrowRight, Copy, FileSpreadsheet, ListChecks, Megaphone, MessageCircle, ReceiptText } from "lucide-react";
 import { mediatorApi } from "@/lib/api";
 import { formatDate, formatPaise, PLATFORM_LABELS, REVIEW_TYPE_LABELS } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
@@ -13,7 +13,8 @@ import StatusPill from "@/components/ui/StatusPill";
 import type { MediatorSlotRequest } from "@contracts/types";
 
 export default function MediatorOverviewPage() {
-  const { summary, refresh } = useMediator();
+  const { summary, refresh, me } = useMediator();
+  const [inviteCopied, setInviteCopied] = useState(false);
   const { data, loading, error, reload } = useAsync(
     () =>
       Promise.all([mediatorApi.campaigns(), mediatorApi.slotRequests("pending"), mediatorApi.queue(100), mediatorApi.followups("all")]).then(
@@ -35,6 +36,30 @@ export default function MediatorOverviewPage() {
   const activeCampaigns = data?.campaigns.filter((c) => c.is_active).length || 0;
   const pendingProofs = data?.queue.reduce((acc, q) => acc + (q.pending_proof_count || 0), 0) || 0;
   const openAppeals = data?.queue.reduce((acc, q) => acc + q.appeals.filter((a) => a.status === "open" || a.status === "under_review").length, 0) || 0;
+
+  const inviteCode = me?.mediator?.invite_code || "";
+  const copyInvite = async () => {
+    if (!inviteCode) return;
+    const link = `${window.location.origin}/join/${encodeURIComponent(inviteCode)}`;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const el = document.createElement("textarea");
+        el.value = link;
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+      }
+      setInviteCopied(true);
+      window.setTimeout(() => setInviteCopied(false), 1800);
+    } catch {
+      // Clipboard can be blocked by browser permissions; the code stays visible to copy manually.
+    }
+  };
 
   const slotColumns: LedgerColumn<MediatorSlotRequest>[] = [
     {
@@ -142,6 +167,46 @@ export default function MediatorOverviewPage() {
         </div>
 
         <div className="space-y-4">
+          <div className="hairline-card p-4" data-testid="workspace-details">
+            <h2 className="section-heading">Workspace & invite</h2>
+            <div className="mt-3 space-y-2 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-[var(--ink-muted)]">Workspace</span>
+                <span className="text-right font-medium">{summary?.mediator_name || me?.display_name || "—"}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-[var(--ink-muted)]">Your email</span>
+                <span className="truncate text-right font-mono" data-testid="workspace-email">{me?.email || "—"}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-[var(--ink-muted)]">Role</span>
+                <span className="text-right">{me?.user_role || "—"}</span>
+              </div>
+            </div>
+            <div className="mt-3 rounded-xl border-[1.5px] border-[var(--ink)] bg-[var(--canvas-soft)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="eyebrow">Buyer invite code</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void copyInvite()}
+                  disabled={!inviteCode}
+                  data-testid="copy-invite-code"
+                >
+                  <Copy size={11} strokeWidth={2} />
+                  {inviteCopied ? "Copied" : "Copy link"}
+                </button>
+              </div>
+              <div className="mt-1 font-mono text-xl font-bold uppercase tracking-[0.08em] tabular-nums" data-testid="workspace-invite-code">
+                {inviteCode || "—"}
+              </div>
+              {inviteCode ? (
+                <div className="mt-1 break-all font-mono text-2xs text-[var(--ink-muted)]">/join/{inviteCode}</div>
+              ) : null}
+              <p className="mt-2 text-2xs text-[var(--ink-muted)]">Share this code or link with buyers so they can join your workspace.</p>
+            </div>
+          </div>
+
           <div className="hairline-card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="section-heading">Billing snapshot</h2>

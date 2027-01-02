@@ -389,6 +389,7 @@ export interface AdminMediator {
   name: string;
   slug: string;
   invite_code: string;
+  owner_email: string | null;
   status: "active" | "suspended";
   rate_paise_per_deal: number;
   billing_grace_days: number;
